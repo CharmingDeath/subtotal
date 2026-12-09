@@ -1,0 +1,43 @@
+# Subtotal
+
+Subtotal is a minimal subscription tracker with personal accounts. Each person signs up with their email and sees only their own subscriptions: monthly and yearly totals, the next payment, and each subscription in its own currency.
+
+## How it works
+
+- `index.html` is the whole website: one static page, with no build step.
+- Accounts and data use [Supabase](https://supabase.com) (free tier), which handles email sign-up, email confirmation, password resets and sessions.
+- `supabase/schema.sql` creates the tables. Row level security means each account can only read and change its own rows, so the public key in `index.html` is safe to publish.
+- `vendor/supabase-2.45.4.js` is the Supabase client library, served from this site rather than a CDN (MIT licence in `vendor/supabase-LICENSE`).
+- Until the keys are added, the page runs in preview mode with sample data in the browser.
+
+## Account safeguards
+
+- Real email accounts with email confirmation and password-reset emails (Supabase Auth).
+- Strong passwords required: 10+ characters, letters and numbers, upper and lower case.
+- "Remember me": on keeps you logged in on that device; off logs you out when the browser closes.
+- Row level security on every table, no access for signed-out visitors, rows can't be moved to another account, and at most 500 subscriptions per account.
+- Login errors never reveal whether an email has an account, and the reset form gives the same answer either way.
+- Content Security Policy, no third-party scripts, and all user text escaped before display.
+
+## Hosting: GitHub Pages and your own domain
+
+The site is plain static files, so GitHub Pages hosts it for free. No other platform is needed.
+
+1. **Turn on Pages:** in the repo open *Settings > Pages*, set *Source* to *Deploy from a branch*, choose branch `main` and folder `/ (root)`, and save. The site appears at `https://<username>.github.io/<repo>/` within a minute or two.
+2. **Buy the domain** (for example on Cloudflare Registrar).
+3. **Point the domain at GitHub** (Cloudflare: *DNS > Records*), with the proxy set to *DNS only* (grey cloud) while GitHub issues the HTTPS certificate:
+   - `A` records for the bare domain (`@`): `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - `CNAME` for `www`: `<username>.github.io`
+4. **Tell GitHub the domain:** add a file named `CNAME` at the repo root containing just the domain (for example `subtotal.app`), or type it under *Settings > Pages > Custom domain*. When the check passes, tick *Enforce HTTPS*.
+
+## Accounts: Supabase (about 10 minutes)
+
+1. **Create a Supabase project** at supabase.com (free). Pick a strong database password and the region nearest you.
+2. **Create the tables:** in Supabase open *SQL Editor*, paste all of `supabase/schema.sql`, and press *Run*.
+3. **Copy the keys:** in *Project Settings > API*, copy the *Project URL* and the *anon public* key into the two lines at the top of the script in `index.html` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). Never use the *service_role* key in the page.
+4. **Set the site address:** in *Authentication > URL Configuration*, set *Site URL* to your domain (for example `https://subtotal.app`) and add it under *Redirect URLs*.
+5. **Recommended settings** (*Authentication > Providers > Email*): keep *Confirm email* on and set the minimum password length to 10. Under *Authentication > Emails*, change the templates' wording to say Subtotal.
+
+## Tools
+
+`tools/site-studio/` is a Claude Code mod that shows a live preview of the page (phone and desktop) and an editable code pane beside the chat.

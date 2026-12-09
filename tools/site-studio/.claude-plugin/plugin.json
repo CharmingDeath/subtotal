@@ -1,0 +1,1 @@
+{ "name": "site-studio", "version": "0.3.0", "description": "Live preview and code panes for the Subscriptions website", "types": "./types/index.d.ts" }
