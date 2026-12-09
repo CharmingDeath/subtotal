@@ -37,7 +37,3 @@ The site is plain static files, so GitHub Pages hosts it for free. No other plat
 3. **Copy the keys:** in *Project Settings > API*, copy the *Project URL* and the *anon public* key into the two lines at the top of the script in `index.html` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). Never use the *service_role* key in the page.
 4. **Set the site address:** in *Authentication > URL Configuration*, set *Site URL* to your domain (for example `https://subtotal.app`) and add it under *Redirect URLs*.
 5. **Recommended settings** (*Authentication > Providers > Email*): keep *Confirm email* on and set the minimum password length to 10. Under *Authentication > Emails*, change the templates' wording to say Subtotal.
-
-## Tools
-
-`tools/site-studio/` is a Claude Code mod that shows a live preview of the page (phone and desktop) and an editable code pane beside the chat.
