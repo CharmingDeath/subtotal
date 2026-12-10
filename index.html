@@ -163,6 +163,18 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:none;border
 .fld .ro{flex:1;text-align:right;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grp{margin-bottom:24px}
 .grp .seg button{font-size:14px;min-height:38px}
+/* billing: each subscription keeps its own next payment date */
+.grp .seg+.card{margin-top:10px}
+.fld label.wide{width:auto;white-space:nowrap}
+.fld input[type=date]{-webkit-appearance:none;appearance:none;min-height:52px;cursor:pointer;color:var(--ink);font-variant-numeric:tabular-nums}
+.fld input[type=date].empty{color:var(--sub)}
+.fld input[type=date]::-webkit-date-and-time-value{text-align:right;margin:0}
+.fld input[type=date]::-webkit-calendar-picker-indicator{opacity:.4;cursor:pointer;margin-left:10px}
+.hint{font-size:13px;color:var(--sub);margin:10px 20px 0;line-height:1.45;font-variant-numeric:tabular-nums}
+.hint b{color:var(--ink);font-weight:500}
+.mid .mt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx.soon,.c-next.soon{color:var(--ink);font-weight:500}
+.nodate{opacity:.65}
 .sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;padding:20px;justify-items:center}
 .sw button{width:36px;height:36px;border-radius:50%;border:0;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);transition:transform .25s var(--press),box-shadow .25s var(--ios)}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
@@ -203,7 +215,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:none;border
  .sec{flex-wrap:wrap;margin:32px 4px 10px}#sort{width:100%}
  .row{padding:14px 14px;gap:12px}.row+.row::before{left:62px}
  .sw{gap:10px;padding:16px}.sw button{width:32px;height:32px}
- .fld{padding:0 14px}.fld label{width:5.6em}
+ .fld{padding:0 14px}.fld label{width:5.6em}.hint{margin-left:14px;margin-right:14px}
  .sheet{padding-left:14px;padding-right:14px}
 }
 @media(max-width:599px){
@@ -342,6 +354,17 @@ body.pushed{overflow:hidden}
  .cols .thead,.cols .row{grid-template-columns:36px minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) 7px}
  .cols .c-cyc,.cols .thead span:nth-child(3){display:none}
 }
+/* contact: quiet email link in the corner of the sign-in screens, ghost mail icon once signed in */
+.auth{position:relative}
+.contact{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--sub);text-decoration:none;min-height:36px;padding:0 2px;transition:color .2s}
+.contact svg{width:14px;height:14px;flex:none}
+.mail{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--sub);text-decoration:none;transition:transform .25s var(--press),color .2s,background-color .2s}
+.mail svg{width:20px;height:20px}
+.mail:active{transform:scale(.9)}
+.cpNav{display:flex;align-items:center;justify-content:space-between}
+@media(hover:hover){.contact:hover,.mail:hover{color:var(--ink)}.mail:hover{background:var(--card)}}
+@media(max-width:1023px){.auth{padding-bottom:72px}}
+@media(max-width:599px){.top{gap:10px}.hbtns{gap:8px}.hbtns .mail{width:30px;margin-right:-2px}.hbtns .mail svg{width:19px;height:19px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -360,7 +383,7 @@ body.pushed{overflow:hidden}
     <h1>Create account</h1>
     <p class="lede m-only">Every subscription. One clear total.</p>
     <p class="lede d-only">Private to you. Free.</p>
-    <div class="banner" id="setupNote" hidden>Preview mode: accounts connect once the Supabase keys are added.</div>
+    <div class="banner" id="setupNote" hidden>Your account and subscriptions are saved privately on this device.</div>
     <div class="card fields">
       <div class="f"><input id="suName" placeholder="Name" autocomplete="name" maxlength="60" aria-label="Name"></div>
       <div class="f"><input id="suEmail" type="email" placeholder="Email" autocomplete="email" aria-label="Email" required></div>
@@ -371,7 +394,6 @@ body.pushed{overflow:hidden}
     <p class="err" id="suErr" role="alert"></p>
     <button class="btn" id="suBtn" type="submit">Create account</button>
     <p class="center"><button type="button" class="link" data-go="vLogin">Have an account? <b>Log in</b></button></p>
-    <p class="center"><button type="button" class="link" id="demoBtn" hidden><b>Preview with sample data</b></button></p>
   </form>
 
   <form class="pane" id="vLogin" hidden novalidate>
@@ -416,6 +438,7 @@ body.pushed{overflow:hidden}
     <button class="btn" id="rpBtn" type="submit">Save password</button>
   </form>
   </div>
+  <a class="contact" href="mailto:joshuadsouza069@gmail.com?subject=Subtotal" title="Email the developer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 5.5 8-5.5"/></svg>joshuadsouza069@gmail.com</a>
 </main>
 
 <!-- Signed in -->
@@ -423,6 +446,7 @@ body.pushed{overflow:hidden}
   <header class="top">
     <div><h1>Subscriptions</h1><div class="status" id="status">Loading</div></div>
     <div class="hbtns">
+      <a class="mail" href="mailto:joshuadsouza069@gmail.com?subject=Subtotal" aria-label="Contact: email joshuadsouza069@gmail.com" title="Contact · joshuadsouza069@gmail.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 5.5 8-5.5"/></svg></a>
       <button class="me m-only" id="meBtn" aria-label="Account">?</button>
       <button class="add" id="addBtn" aria-label="Add subscription" title="New subscription (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="addT">New</span></button>
     </div>
@@ -450,9 +474,9 @@ body.pushed{overflow:hidden}
    <div class="lcol">
     <div class="sec">
       <div class="sh"><h2 id="listHead">Subscriptions</h2><button class="clear" id="listClear" hidden>Show all</button></div>
-      <div class="seg" id="sort" role="group" aria-label="Sort by"><button data-s="price">Price</button><button data-s="name">Name</button><button data-s="next">Date</button></div>
+      <div class="seg" id="sort" role="group" aria-label="Sort by"><button data-s="price">Price</button><button data-s="name">Name</button><button data-s="next">Due</button></div>
     </div>
-    <div class="thead" id="thead" aria-hidden="true"><span></span><span>Name</span><span>Billing</span><span>Renews</span><span class="r" id="thP">Price</span><span class="r" id="thY">Per year</span><span></span></div>
+    <div class="thead" id="thead" aria-hidden="true"><span></span><span>Name</span><span>Billing</span><span>Next payment</span><span class="r" id="thP">Price</span><span class="r" id="thY">Per year</span><span></span></div>
     <div class="card" id="list"></div>
    </div>
    <aside class="card cats" aria-label="Spending by category">
@@ -467,7 +491,7 @@ body.pushed{overflow:hidden}
 
 <!-- Phone/tablet: category page that slides in -->
 <section class="catPage" id="catPage" role="dialog" aria-label="Spending by category" aria-hidden="true">
-  <div class="cpNav"><button class="cpBack" id="cpBack"><svg viewBox="0 0 10 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1L1 9l8 8"/></svg>Subscriptions</button></div>
+  <div class="cpNav"><button class="cpBack" id="cpBack"><svg viewBox="0 0 10 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1L1 9l8 8"/></svg>Subscriptions</button><a class="mail" href="mailto:joshuadsouza069@gmail.com?subject=Subtotal" aria-label="Contact: email joshuadsouza069@gmail.com" title="Contact · joshuadsouza069@gmail.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 5.5 8-5.5"/></svg></a></div>
   <h1 class="cpTitle">By category</h1>
   <div class="cpBody" id="cpBody"></div>
 </section>
@@ -482,11 +506,12 @@ body.pushed{overflow:hidden}
       <div class="fld"><label for="fName">Name</label><input id="fName" placeholder="Netflix" autocomplete="off" maxlength="40"></div>
       <div class="fld"><label for="fPrice">Price</label><input id="fPrice" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
       <div class="fld"><label for="fCur">Currency</label><select id="fCur"></select></div>
-    </div>
-    <div class="grp"><div class="seg" id="fCycle" role="group" aria-label="Billing cycle"><button type="button" data-c="week">Weekly</button><button type="button" data-c="month">Monthly</button><button type="button" data-c="year">Yearly</button></div></div>
-    <div class="grp card">
-      <div class="fld"><label for="fStart">Start date</label><input id="fStart" type="date"></div>
       <div class="fld"><label for="fCat">Category</label><select id="fCat"><option>Entertainment</option><option>Music</option><option>Cloud &amp; storage</option><option>Productivity</option><option>Fitness</option><option>News &amp; reading</option><option>Shopping</option><option>Utilities</option><option>Other</option></select></div>
+    </div>
+    <div class="grp">
+      <div class="seg" id="fCycle" role="group" aria-label="Billing cycle"><button type="button" data-c="week">Weekly</button><button type="button" data-c="month">Monthly</button><button type="button" data-c="year">Yearly</button></div>
+      <div class="card"><div class="fld"><label for="fDue" class="wide">Next payment</label><input id="fDue" type="date" min="2000-01-01" max="2099-12-31" aria-describedby="fDueHint"></div></div>
+      <p class="hint" id="fDueHint" aria-live="polite"></p>
     </div>
     <div class="grp card"><div class="sw" id="fColor" role="group" aria-label="Colour"></div></div>
     <button type="button" class="del" id="del">Delete</button>
@@ -524,17 +549,11 @@ const CURRENCIES=['GBP','USD','EUR','CAD','AUD','NZD','INR','JPY','CHF','SEK','N
 // Approximate units per 1 USD, for totals across currencies. Edit as rates move.
 const RATES={USD:1,GBP:.79,EUR:.93,CAD:1.38,AUD:1.53,NZD:1.68,INR:84,JPY:152,CHF:.88,SEK:10.7,NOK:10.9,DKK:6.95,PLN:4.05,AED:3.67,SAR:3.75,TRY:34.5,BRL:5.7,MXN:20,ZAR:18,SGD:1.34,HKD:7.78,KRW:1390,CNY:7.25};
 const COLORS=['#9dbfe3','#f2b3b3','#b4dcc0','#f3d49f','#cdbdea','#a9dcd9','#f5c2dd','#c3d0f5','#e3dca4','#d9d2c5','#cfcfcf','#3a3a3a'];
-const SAMPLE=[
- {id:'d1',name:'Streaming service',price:10.99,currency:'GBP',cycle:'month',cat:'Entertainment',color:'#f2b3b3',start:''},
- {id:'d2',name:'Music',price:11.99,currency:'GBP',cycle:'month',cat:'Music',color:'#cdbdea',start:''},
- {id:'d3',name:'Cloud storage',price:2.99,currency:'GBP',cycle:'month',cat:'Cloud & storage',color:'#9dbfe3',start:''},
- {id:'d4',name:'Office apps',price:59.99,currency:'GBP',cycle:'year',cat:'Productivity',color:'#b4dcc0',start:''},
- {id:'d5',name:'Workout app',price:4.99,currency:'GBP',cycle:'month',cat:'Fitness',color:'#f3d49f',start:''}];
 
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPABASE_URL)&&SUPABASE_ANON_KEY.length>20;
-let recovering=false,sb=null,user=null,profile={name:'',currency:'GBP'},items=[],demo=false,newId=null,shownMo=0,raf=0;
+let recovering=false,sb=null,user=null,profile={name:'',currency:'GBP'},items=[],local=!configured,newId=null,shownMo=0,raf=0;
 let sort=ls.get('subs.sort','price'),view=ls.get('subs.view','both'),catPer=ls.get('subs.catPer','mo'),catFilter='';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -552,11 +571,22 @@ const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()
 const parseD=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
 function addCycle(d0,c,k){const d=new Date(d0);if(c==='week'){d.setDate(d.getDate()+7*k);return d}
  const day=d0.getDate();d.setDate(1);d.setMonth(d.getMonth()+(c==='year'?12*k:k));const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d}
-function nextPay(s){const st=parseD(s.start);if(!st)return null;const t=today();if(st>=t)return st;
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+// s.due is any payment date of that subscription (usually the next one); once it passes,
+// it rolls forward by the subscription's own cycle, so each one keeps its own schedule.
+function nextPay(s){const st=parseD(s.due);if(!st)return null;const t=today();if(st>=t)return st;
  const per=s.cycle==='week'?7:s.cycle==='year'?365.25:30.44;let k=Math.max(0,Math.floor((t-st)/864e5/per)-1),d=addCycle(st,s.cycle,k);
  while(d<t){k++;d=addCycle(st,s.cycle,k)}return d}
-function rel(d){if(!d)return'';const n=Math.round((d-today())/864e5);if(n===0)return'Today';if(n===1)return'Tomorrow';if(n<7)return n+' days';
- return d.toLocaleDateString(undefined,{month:'short',day:'numeric',...(d.getFullYear()!==today().getFullYear()?{year:'numeric'}:{})})}
+const days=d=>Math.round((d-today())/864e5);
+const shortD=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric',...(d.getFullYear()!==today().getFullYear()?{year:'numeric'}:{})});
+function rel(d){if(!d)return'';const n=days(d);if(n===0)return'Today';if(n===1)return'Tomorrow';if(n<7)return'In '+n+' days';return shortD(d)}
+function dueLabel(d){const n=days(d);if(n===0)return'Due today';if(n===1)return'Due tomorrow';if(n<7)return'Due in '+n+' days';return'Due '+shortD(d)}
+const ord=n=>n+(n%100>10&&n%100<14?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
+function everyText(a,c){if(c==='week')return'Every '+a.toLocaleDateString(undefined,{weekday:'long'});
+ if(c==='year')return'Every year on '+a.toLocaleDateString(undefined,{month:'long',day:'numeric'});
+ return'Every month on the '+ord(a.getDate())+(a.getDate()>28?' or last day':'')}
+function nextText(d){const n=days(d);if(n===0)return'due today';if(n===1)return'due tomorrow';if(n<14)return'next in '+n+' days';return'next on '+shortD(d)}
 const setSeg=(el,i)=>el.style.setProperty('--i',Math.max(0,i));
 const curName=c=>{try{return new Intl.DisplayNames(undefined,{type:'currency'}).of(c)}catch(e){return c}};
 const curOptions=sel=>sel.innerHTML=CURRENCIES.map(c=>`<option value="${c}">${c} · ${esc(curName(c))}</option>`).join('');
@@ -593,30 +623,56 @@ const authStore={
  removeItem:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
 
 /* ---------- data layer ---------- */
-const fromRow=r=>({id:r.id,name:r.name,price:+r.price,currency:safeCur(r.currency),cycle:r.cycle,cat:r.category,color:safeColor(r.color),start:r.start_date||''});
-const toRow=s=>({name:s.name,price:s.price,currency:s.currency,cycle:s.cycle,category:s.cat,color:s.color,start_date:s.start||null});
+// The database column is still start_date, so no migration is needed: it now holds each
+// subscription's next payment date (older rows with a real start date still work).
+const fromRow=r=>({id:r.id,name:r.name,price:+r.price,currency:safeCur(r.currency),cycle:r.cycle,cat:r.category,color:safeColor(r.color),due:r.start_date||''});
+const toRow=s=>({name:s.name,price:s.price,currency:s.currency,cycle:s.cycle,category:s.cat,color:s.color,start_date:s.due||null});
+/* ---------- device accounts: used until Supabase is connected ----------
+   Each account lives in this browser only: password stored as a salted PBKDF2 hash,
+   subscriptions kept under that account's own id, so accounts never see each other's data. */
+const LU='subs.local.users',LSESS='subs.local.session';
+const lUsers=()=>ls.get(LU,{});
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const rid=()=>hex(crypto.getRandomValues(new Uint8Array(12)));
+async function pwHash(pass,salt){const enc=new TextEncoder();
+ const key=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
+ return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:150000,hash:'SHA-256'},key,256))}
+const lSession={
+ get(){try{return localStorage.getItem(LSESS)??sessionStorage.getItem(LSESS)}catch(e){return null}},
+ set(email,rem){try{localStorage.removeItem(LSESS);sessionStorage.removeItem(LSESS);(rem?localStorage:sessionStorage).setItem(LSESS,email)}catch(e){}},
+ clear(){try{localStorage.removeItem(LSESS);sessionStorage.removeItem(LSESS)}catch(e){}}};
+const lItemsKey=()=>'subs.local.items.'+user.id;
+async function localSignUp(name,email,pass,cur){
+ const all=lUsers();if(all[email])throw new Error('An account with this email already exists here. Log in instead.');
+ const salt=rid(),u={id:rid(),name,currency:safeCur(cur),salt,hash:await pwHash(pass,salt),created:Date.now()};
+ all[email]=u;ls.set(LU,all);ls.set('subs.local.items.'+u.id,[]);return {email,id:u.id}}
+async function localSignIn(email,pass){
+ const u=lUsers()[email];
+ if(!u||await pwHash(pass,u.salt)!==u.hash)throw new Error('Email or password is incorrect.');
+ return {email,id:u.id}}
+
 const api={
  async load(){
-  if(demo){profile=ls.get('subs.demo.profile',{name:'You',currency:'GBP'});items=ls.get('subs.demo.items',null)||SAMPLE.map(x=>({...x}));return}
+  if(local){const u=lUsers()[user.email]||{};profile={name:u.name||'',currency:safeCur(u.currency)};items=ls.get(lItemsKey(),[]).map(x=>({...x,due:x.due??x.start??''}));return}
   const [p,s]=await Promise.all([sb.from('profiles').select('name,currency').eq('id',user.id).maybeSingle(),sb.from('subscriptions').select('*').order('created_at')]);
   if(p.error||s.error)throw p.error||s.error;
   profile={name:p.data?.name||'',currency:safeCur(p.data?.currency)};items=(s.data||[]).map(fromRow)},
  async save(s){
-  if(demo){ls.set('subs.demo.items',items);return s}
+  if(local){ls.set(lItemsKey(),items);return s}
   const q=String(s.id).startsWith('tmp')?sb.from('subscriptions').insert(toRow(s)).select().single():sb.from('subscriptions').update(toRow(s)).eq('id',s.id).select().single();
   const {data,error}=await q;if(error)throw error;return fromRow(data)},
- async remove(id){if(demo){ls.set('subs.demo.items',items);return}const {error}=await sb.from('subscriptions').delete().eq('id',id);if(error)throw error},
- async wipe(){if(demo){ls.set('subs.demo.items',[]);return}const {error}=await sb.from('subscriptions').delete().eq('user_id',user.id);if(error)throw error},
- async saveProfile(p){if(demo){ls.set('subs.demo.profile',p);return}const {error}=await sb.from('profiles').update({name:p.name,currency:p.currency}).eq('id',user.id);if(error)throw error}};
+ async remove(id){if(local){ls.set(lItemsKey(),items);return}const {error}=await sb.from('subscriptions').delete().eq('id',id);if(error)throw error},
+ async wipe(){if(local){ls.set(lItemsKey(),[]);return}const {error}=await sb.from('subscriptions').delete().eq('user_id',user.id);if(error)throw error},
+ async saveProfile(p){if(local){const all=lUsers();if(all[user.email]){all[user.email]={...all[user.email],name:p.name,currency:p.currency};ls.set(LU,all)}return}const {error}=await sb.from('profiles').update({name:p.name,currency:p.currency}).eq('id',user.id);if(error)throw error}};
 
 async function enter(){
  setStatus('Loading');showApp();
- try{await api.load();setStatus(demo?'Preview · sample data':(user.email||'Signed in'),demo?'#c7c7cc':'var(--ok)')}
+ try{await api.load();setStatus(user.email||'Signed in','var(--ok)')}
  catch(e){setStatus('Couldn’t load. Check your connection.','var(--red)')}
  paintMe();
  render()}
 function paintMe(){const i=((profile.name||user?.email||'?').trim().charAt(0)||'?').toUpperCase();$('meBtn').textContent=i;$('acctI').textContent=i;
- $('acctName').textContent=profile.name||'Account';$('acctEmail').textContent=demo?'Preview':(user?.email||'')}
+ $('acctName').textContent=profile.name||'Account';$('acctEmail').textContent=user?.email||''}
 const setStatus=(t,c)=>{$('status').textContent=t;$('status').style.setProperty('--dot',c||'var(--fill)')};
 
 /* ---------- auth actions ---------- */
@@ -629,8 +685,10 @@ $('vSignup').onsubmit=async e=>{e.preventDefault();const err=$('suErr');err.text
  const name=$('suName').value.trim(),email=$('suEmail').value.trim().toLowerCase(),pass=$('suPass').value,cur=$('suCur').value;
  if(!emailOk(email))return err.textContent='Enter a valid email.';
  if(!pwOk(pass))return err.textContent='Password needs all three rules.';
- if(!sb)return err.textContent='Accounts aren’t connected yet.';
  busy($('suBtn'),true,'Creating…');
+ if(local){try{user=await localSignUp(name,email,pass,cur);$('suPass').value='';lSession.set(email,true);enter()}
+  catch(x){err.textContent=x.message||'Couldn’t create the account. Try again.'}
+  finally{busy($('suBtn'),false,'Create account')}return}
  try{const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name,currency:cur},emailRedirectTo:location.origin+location.pathname}});
   if(error)throw error;
   $('suPass').value='';
@@ -640,15 +698,17 @@ $('vSignup').onsubmit=async e=>{e.preventDefault();const err=$('suErr');err.text
 $('vLogin').onsubmit=async e=>{e.preventDefault();const err=$('liErr');err.textContent='';
  const email=$('liEmail').value.trim().toLowerCase(),pass=$('liPass').value;
  if(!emailOk(email)||!pass)return err.textContent='Enter your email and password.';
- if(!sb)return err.textContent='Accounts aren’t connected yet.';
  ls.set(REM,$('liRemember').checked);
  busy($('liBtn'),true,'Logging in…');
+ if(local){try{user=await localSignIn(email,pass);$('liPass').value='';lSession.set(email,$('liRemember').checked);enter()}
+  catch(x){err.textContent=x.message||'Email or password is incorrect.'}
+  finally{busy($('liBtn'),false,'Log in')}return}
  try{const {data,error}=await sb.auth.signInWithPassword({email,password:pass});if(error)throw error;$('liPass').value='';user=data.user;enter()}
  catch(x){err.textContent=friendly(x)||'Email or password is incorrect.'}
  finally{busy($('liBtn'),false,'Log in')}};
 $('vForgot').onsubmit=async e=>{e.preventDefault();const err=$('fpErr');err.textContent='';
  const email=$('fpEmail').value.trim().toLowerCase();if(!emailOk(email))return err.textContent='Enter a valid email.';
- if(!sb)return err.textContent='Accounts aren’t connected yet.';
+ if(local)return err.textContent='Email reset links aren’t switched on yet. Email the developer (bottom right) for help.';
  busy($('fpBtn'),true,'Sending…');
  try{await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname})}catch(x){}
  // Same answer whether or not the email has an account, so accounts can't be guessed.
@@ -659,7 +719,6 @@ $('vReset').onsubmit=async e=>{e.preventDefault();recovering=false;const err=$('
  try{const {error}=await sb.auth.updateUser({password:pass});if(error)throw error;$('rpPass').value='';toast('Password updated');enter()}
  catch(x){err.textContent=friendly(x)||'Couldn’t save. Open the reset link again.'}
  finally{busy($('rpBtn'),false,'Save password')}};
-$('demoBtn').onclick=()=>{demo=true;user={email:'preview'};enter()};
 
 /* ---------- render ---------- */
 function drawMo(v){$('mo').innerHTML=esc(fmt(v,home()))+'<small>/mo</small>'}
@@ -701,7 +760,7 @@ function render(){
  $('yr').textContent=(mixed?'≈ ':'')+fmt(mo*12,H);
  $('fxNote').hidden=!mixed;
  const up=all.map(s=>({s,d:nextPay(s)})).filter(x=>x.d).sort((a,b)=>a.d-b.d)[0];
- $('nxt').textContent=up?up.s.name:'—';$('nxtW').textContent=up?rel(up.d)+' · '+fmt(up.s.price,up.s.currency):(list.length?'Add start dates':'');
+ $('nxt').textContent=up?up.s.name:'—';$('nxtW').textContent=up?rel(up.d)+' · '+fmt(up.s.price,up.s.currency):(list.length?'Add payment dates':'');
  const byCost=[...all].sort((a,b)=>moHome(b)-moHome(a));
  $('bar').innerHTML=byCost.map(s=>`<i style="flex-grow:${moHome(s).toFixed(4)};background:${safeColor(s.color)}" title="${esc(s.name)}"></i>`).join('');
  $('legend').innerHTML=byCost.map(s=>`<span style="--c:${safeColor(s.color)}">${esc(s.name)} ${mo?Math.round(moHome(s)/mo*100):0}%</span>`).join('');
@@ -715,10 +774,11 @@ function render(){
   else{top=fmt(s.price,c)+'/'+CY[s.cycle];bot=s.cycle==='year'?fmt(perMonth(s),c)+'/mo':fmt(perYear(s),c)+'/yr'}
   if(c!==H)bot='≈ '+fmt(conv(view==='year'||s.cycle!=='year'?perYear(s):perMonth(s),c,H),H)+(view==='year'||s.cycle!=='year'?'/yr':'/mo');
   const yv=view==='year'?perMonth(s):perYear(s),yCell=c!==H?'≈ '+fmt(conv(yv,c,H),H):fmt(yv,c);
-  const col=safeColor(s.color);
+  const col=safeColor(s.color),soon=d&&days(d)<=3?' soon':'';
+  const dueM=d?`<span class="nx${soon}">${esc(dueLabel(d))}</span><span class="nx"> · </span>`:`<span class="nx nodate">Add payment date</span><span class="nx"> · </span>`;
   return `<button class="row${s.id===newId?' new':''}" data-id="${esc(s.id)}"><span class="ico" style="background:${col};color:${inkOn(col)}">${esc((s.name||'?').trim().charAt(0).toUpperCase())}</span>
-  <span class="mid"><div class="nm">${esc(s.name)}</div><div class="mt">${esc(s.cat)}<span class="nx">${d?' · '+esc(rel(d)):''}</span></div></span>
-  <span class="c-cyc">${CYL[s.cycle]}</span><span class="c-next">${d?esc(rel(d)):'—'}</span>
+  <span class="mid"><div class="nm">${esc(s.name)}</div><div class="mt">${dueM}${esc(s.cat)}</div></span>
+  <span class="c-cyc">${CYL[s.cycle]}</span><span class="c-next${soon}${d?'':' nodate'}">${d?esc(rel(d)):'Add date'}</span>
   <span class="amt"><b>${esc(top)}</b><div class="mt">${esc(bot)}</div></span><span class="c-yr">${esc(yCell)}</span>${chev}</button>`}).join('')
   ||`<div class="empty"><b>No subscriptions</b>Tap + to add one</div>`;
  newId=null;
@@ -741,20 +801,32 @@ function syncSheet(){
  const s={price:p,cycle:f.cycle};
  $('pAmt').textContent=p>0?fmt(perMonth(s),c)+'/mo · '+fmt(perYear(s),c)+'/yr':'—';
  $('save').disabled=!(name&&p>0&&p<100000);
+ const v=$('fDue').value,a=parseD(v),nd=a&&nextPay({due:v,cycle:f.cycle});
+ $('fDue').classList.toggle('empty',!v);
+ $('fDueHint').innerHTML=nd?esc(everyText(a,f.cycle))+' · <b>'+esc(nextText(nd))+'</b>':'Pick the date this subscription next charges you.';
 }
+const defaultDue=c=>iso(addCycle(today(),c,1));
 function openSheet(s){
  edit=s||null;
- f={cycle:s?.cycle||'month',color:safeColor(s?.color||COLORS[items.length%10])};
- $('fName').value=s?.name||'';$('fPrice').value=s?String(s.price):'';$('fCur').value=s?.currency||home();$('fStart').value=s?.start||'';$('fCat').value=s?.cat||'Entertainment';
+ f={cycle:s?.cycle||'month',color:safeColor(s?.color||COLORS[items.length%10]),touched:!!s};
+ const nd=s?nextPay(s):null;
+ $('fName').value=s?.name||'';$('fPrice').value=s?String(s.price):'';$('fCur').value=s?.currency||home();$('fCat').value=s?.cat||'Entertainment';
+ // New: suggest one cycle from today until the date is changed. Edit: show this one's own next payment.
+ $('fDue').value=s?(nd?iso(nd):''):defaultDue(f.cycle);
  $('shT').textContent=edit?'Edit':'New Subscription';$('save').textContent=edit?'Done':'Add';$('del').hidden=!edit;
  syncSheet();$('sheet').scrollTop=0;$('scrim').classList.add('on');if(!mqTouch.matches)setTimeout(()=>$('fName').focus({preventScroll:true}),reduce?0:350)}
 const close=id=>{$(id).classList.remove('on');document.activeElement?.blur?.()};
-$('fCycle').onclick=e=>{const b=e.target.closest('button');if(b){f.cycle=b.dataset.c;syncSheet()}};
+$('fCycle').onclick=e=>{const b=e.target.closest('button');if(b){f.cycle=b.dataset.c;if(!f.touched)$('fDue').value=defaultDue(f.cycle);syncSheet()}};
+$('fDue').oninput=$('fDue').onchange=()=>{f.touched=true;syncSheet()};
+$('fDue').addEventListener('click',()=>{if(!mqTouch.matches)try{$('fDue').showPicker()}catch(e){}});
 $('fColor').onclick=e=>{const b=e.target.closest('button');if(b){f.color=b.dataset.c;syncSheet()}};
 $('fName').oninput=$('fPrice').oninput=$('fCur').onchange=syncSheet;
 $('sheet').onsubmit=e=>{e.preventDefault();if($('save').disabled)return;
+ let due=parseD($('fDue').value)?$('fDue').value:'';
+ // Unchanged date and cycle: keep the stored date, so a 31st-of-month bill stays on the 31st.
+ if(edit?.due&&edit.cycle===f.cycle){const was=nextPay(edit);if(was&&iso(was)===due)due=edit.due}
  const item={id:edit?.id||'tmp'+Date.now().toString(36),name:$('fName').value.trim().slice(0,40),price:Math.round(parseFloat($('fPrice').value.replace(',','.'))*100)/100,
-  currency:safeCur($('fCur').value),cycle:f.cycle,color:f.color,cat:$('fCat').value,start:$('fStart').value};
+  currency:safeCur($('fCur').value),cycle:f.cycle,color:f.color,cat:$('fCat').value,due};
  close('scrim');setTimeout(()=>upsert(item),reduce?0:180)};
 $('cancel').onclick=()=>close('scrim');
 $('del').onclick=()=>{const id=edit.id;close('scrim');setTimeout(()=>remove(id),reduce?0:180)};
@@ -772,17 +844,18 @@ async function remove(id){
 
 /* ---------- account sheet ---------- */
 $('acctBtn').onclick=()=>$('meBtn').onclick();
-$('meBtn').onclick=()=>{$('acName').value=profile.name||'';$('acEmail').textContent=demo?'Preview':(user?.email||'');$('acCur').value=home();$('view').value=view;$('acSheet').scrollTop=0;$('acScrim').classList.add('on')};
+$('meBtn').onclick=()=>{$('acName').value=profile.name||'';$('acEmail').textContent=user?.email||'';$('acCur').value=home();$('view').value=view;$('acSheet').scrollTop=0;$('acScrim').classList.add('on')};
 $('acClose').onclick=()=>close('acScrim');
 $('acSheet').onsubmit=async e=>{e.preventDefault();const next={name:$('acName').value.trim().slice(0,60),currency:safeCur($('acCur').value)};
  const before=profile;profile=next;view=$('view').value;ls.set('subs.view',view);close('acScrim');render();
  paintMe();
  try{await api.saveProfile(next)}catch(x){profile=before;render();toast('Couldn’t save. Try again.')}};
-$('acReset').onclick=async()=>{if(demo||!user?.email)return toast('Not available in preview');
+$('acReset').onclick=async()=>{if(local||!user?.email)return toast('Email reset links aren’t switched on yet');
  try{await sb.auth.resetPasswordForEmail(user.email,{redirectTo:location.origin+location.pathname});toast('Reset link sent to your email')}catch(x){toast('Couldn’t send. Try again.')}};
 $('acOut').onclick=async()=>{close('acScrim');
- if(sb&&!demo)try{await sb.auth.signOut()}catch(x){}
- catFilter='';closeCats(true);demo=false;user=null;items=[];profile={name:'',currency:'GBP'};shownMo=0;go('vSignup')};
+ if(sb)try{await sb.auth.signOut()}catch(x){}
+ if(local)lSession.clear();
+ catFilter='';closeCats(true);user=null;items=[];profile={name:'',currency:'GBP'};shownMo=0;go('vLogin')};
 let wipeArmed=0;
 $('acWipe').onclick=async()=>{
  if(Date.now()-wipeArmed>4000){wipeArmed=Date.now();$('acWipe').textContent='Tap again to delete all';setTimeout(()=>{$('acWipe').textContent='Delete all my subscriptions'},4000);return}
@@ -828,14 +901,22 @@ document.addEventListener('keydown',e=>{
 /* ---------- start ---------- */
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 (async()=>{
+ if(!configured){
+  // Old builds opened a sample account automatically: clear what it left behind.
+  try{localStorage.removeItem('subs.demo.items');localStorage.removeItem('subs.demo.profile')}catch(e){}
+  $('setupNote').hidden=false;
+  const email=lSession.get(),u=email&&lUsers()[email];
+  if(u&&window.crypto?.subtle){user={email,id:u.id};enter()}
+  else{lSession.clear();go(Object.keys(lUsers()).length?'vLogin':'vSignup');
+   if(!window.crypto?.subtle){$('setupNote').textContent='Open Subtotal over https to create an account.'}}
+  return}
  go('vSignup');
- if(!configured){$('setupNote').hidden=false;$('demoBtn').hidden=false;return}
  try{
   await loadScript('vendor/supabase-2.45.4.js');
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storage:authStore,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
   sb.auth.onAuthStateChange((ev,session)=>{
    if(ev==='PASSWORD_RECOVERY'){recovering=true;go('vReset');return}
-   if(ev==='SIGNED_OUT'&&!demo){user=null;items=[];go('vSignup')}
+   if(ev==='SIGNED_OUT'){user=null;items=[];go('vSignup')}
   });
   const {data}=await sb.auth.getSession();
   if(recovering||location.hash.includes('type=recovery')){recovering=true;go('vReset')}
