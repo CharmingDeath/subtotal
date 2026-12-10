@@ -96,3 +96,31 @@ end $$;
 drop trigger if exists subscriptions_limit on public.subscriptions;
 create trigger subscriptions_limit before insert on public.subscriptions
   for each row execute function public.limit_subscriptions();
+
+-- Let a signed-in person delete their own account. Their profile and subscriptions
+-- go with it (on delete cascade). Nobody can delete anyone else's account.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'Not signed in';
+  end if;
+  delete from auth.users where id = uid;
+end;
+$$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- Tiny check-in used by the weekly keep-awake job, so the free project isn't paused.
+create or replace function public.ping()
+returns text
+language sql
+stable
+set search_path = ''
+as $$ select 'ok'::text $$;
+grant execute on function public.ping() to anon, authenticated;

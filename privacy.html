@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f7f7f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Privacy · Subtotal</title>
+<meta name="description" content="What Subtotal stores, why, where it is kept, and how to delete it.">
+<link rel="icon" type="image/svg+xml" href="assets/logo-icon.svg">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f7f7,#000);--card:light-dark(#fff,#121212);--ink:light-dark(#111,#f5f5f5);--sub:light-dark(#6b6b6b,#9a9a9a);--sep:light-dark(#ececec,#262626)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.006em}
+main{max-width:640px;margin:0 auto;padding:max(28px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 80px max(20px,env(safe-area-inset-left,0px))}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--sub);text-decoration:none;font-size:15px;min-height:44px}
+.back svg{width:8px;height:14px}
+@media(hover:hover){.back:hover{color:var(--ink)}}
+h1{font-size:34px;line-height:1.15;letter-spacing:-.03em;margin:18px 0 6px}
+.lede{color:var(--sub);margin:0 0 28px}
+section{background:var(--card);border-radius:18px;padding:20px 22px;margin:0 0 14px}
+h2{font-size:17px;letter-spacing:-.01em;margin:0 0 6px}
+p{margin:0 0 10px}p:last-child,ul:last-child{margin-bottom:0}
+ul{margin:0 0 10px;padding-left:20px}li{margin:3px 0}
+a{color:inherit;text-underline-offset:2px}
+.foot{color:var(--sub);font-size:13px;margin-top:24px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./"><svg viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1L1 7l6 6"/></svg>Subtotal</a>
+  <h1>Privacy</h1>
+  <p class="lede">Short version: Subtotal keeps only what it needs to run your account. No ads, no tracking, and your data is never sold or used for marketing.</p>
+
+  <section>
+    <h2>Who runs Subtotal</h2>
+    <p>Subtotal is a personal project by Joshua D’Souza. For anything about your data, email <a href="mailto:joshuadsouza069@gmail.com?subject=Subtotal%20privacy">joshuadsouza069@gmail.com</a>.</p>
+  </section>
+
+  <section>
+    <h2>What is stored</h2>
+    <ul>
+      <li><b>Your account:</b> email address and password. The password is stored only as a scrambled hash, so nobody can read it, including me.</li>
+      <li><b>Your profile:</b> the name and home currency you choose.</li>
+      <li><b>Your subscriptions:</b> what you enter for each one (name, price, currency, billing cycle, category, colour and next payment date).</li>
+      <li><b>Security records:</b> the sign-in service keeps basic logs, such as sign-in times and IP addresses, to keep accounts safe.</li>
+    </ul>
+    <p>Other users can never see your data: the database only ever returns an account’s own data to that account. As the person who runs Subtotal, I can technically reach the database, but I don’t look at anyone’s data unless you ask me to help with a problem.</p>
+  </section>
+
+  <section>
+    <h2>Why</h2>
+    <p>Only to run Subtotal for you: to sign you in, save your subscriptions and send account emails (confirming your email address and resetting your password). There is no advertising, no analytics and no marketing email.</p>
+  </section>
+
+  <section>
+    <h2>Where it is kept</h2>
+    <ul>
+      <li><b>Supabase</b> holds the account and database, on servers in the EU (Ireland).</li>
+      <li><b>Resend</b> sends the account emails.</li>
+      <li><b>GitHub Pages</b> serves the website, and <b>Google Fonts</b> serves its typeface. Like any website host, they see your IP address when pages load.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>On your device</h2>
+    <p>Your browser stores your sign-in, so you stay logged in (only until you close the browser if “Remember me” is off), plus display choices like sort order. There are no tracking cookies.</p>
+  </section>
+
+  <section>
+    <h2>Deleting your data</h2>
+    <p>In Subtotal, open your account (the circle with your initial) and choose <b>Delete my account</b>. Your account, profile and every subscription are erased straight away and can’t be recovered. You can also delete just your subscriptions there, and keep the account.</p>
+  </section>
+
+  <section>
+    <h2>Your rights</h2>
+    <p>You can ask for a copy of your data, ask for it to be corrected or deleted, or ask any question about it by emailing the address above. If you’re in the UK, you can also complain to the Information Commissioner’s Office (ico.org.uk).</p>
+  </section>
+
+  <p class="foot">Last updated 10 December 2026</p>
+</main>
+</body>
+</html>

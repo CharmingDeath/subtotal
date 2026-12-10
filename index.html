@@ -362,7 +362,10 @@ body.pushed{overflow:hidden}
 .mail svg{width:20px;height:20px}
 .mail:active{transform:scale(.9)}
 .cpNav{display:flex;align-items:center;justify-content:space-between}
-@media(hover:hover){.contact:hover,.mail:hover{color:var(--ink)}.mail:hover{background:var(--card)}}
+#acDel{margin-top:12px}
+.acNote{font-size:13px;line-height:1.45;color:var(--sub);text-align:center;margin:14px 8px 0}.acNote a{color:inherit;text-underline-offset:2px}
+.pvLink{position:absolute;left:max(20px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;min-height:36px;padding:0 2px;font-size:12px;color:var(--sub);text-decoration:none;transition:color .2s}
+@media(hover:hover){.contact:hover,.mail:hover,.pvLink:hover{color:var(--ink)}.mail:hover{background:var(--card)}}
 @media(max-width:1023px){.auth{padding-bottom:72px}}
 @media(max-width:599px){.top{gap:10px}.hbtns{gap:8px}.hbtns .mail{width:30px;margin-right:-2px}.hbtns .mail svg{width:19px;height:19px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
@@ -438,6 +441,7 @@ body.pushed{overflow:hidden}
     <button class="btn" id="rpBtn" type="submit">Save password</button>
   </form>
   </div>
+  <a class="pvLink" href="privacy.html">Privacy</a>
   <a class="contact" href="mailto:joshuadsouza069@gmail.com?subject=Subtotal" title="Email the developer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 5.5 8-5.5"/></svg>joshuadsouza069@gmail.com</a>
 </main>
 
@@ -532,6 +536,8 @@ body.pushed{overflow:hidden}
     <button type="button" class="plain" id="acReset">Change password</button>
     <button type="button" class="plain" id="acOut">Log out</button>
     <button type="button" class="del" id="acWipe">Delete all my subscriptions</button>
+    <button type="button" class="del" id="acDel">Delete my account</button>
+    <p class="acNote">Deleting your account erases it and every subscription for good. <a href="privacy.html">Privacy</a></p>
   </form>
 </div>
 
@@ -856,6 +862,16 @@ $('acOut').onclick=async()=>{close('acScrim');
  if(sb)try{await sb.auth.signOut()}catch(x){}
  if(local)lSession.clear();
  catFilter='';closeCats(true);user=null;items=[];profile={name:'',currency:'GBP'};shownMo=0;go('vLogin')};
+let delArmed=0;
+$('acDel').onclick=async()=>{const b=$('acDel');
+ if(Date.now()-delArmed>4000){delArmed=Date.now();b.textContent='Tap again to delete your account';setTimeout(()=>{if(!b.disabled)b.textContent='Delete my account'},4000);return}
+ delArmed=0;busy(b,true,'Deleting…');
+ try{
+  if(local){const all=lUsers();delete all[user.email];ls.set(LU,all);try{localStorage.removeItem(lItemsKey())}catch(e){}lSession.clear()}
+  else{const {error}=await sb.rpc('delete_my_account');if(error)throw error;try{await sb.auth.signOut({scope:'local'})}catch(x){}}
+  close('acScrim');catFilter='';closeCats(true);user=null;items=[];profile={name:'',currency:'GBP'};shownMo=0;go('vSignup');toast('Your account has been deleted')}
+ catch(x){toast('Couldn’t delete your account. Try again.')}
+ finally{busy(b,false,'Delete my account')}};
 let wipeArmed=0;
 $('acWipe').onclick=async()=>{
  if(Date.now()-wipeArmed>4000){wipeArmed=Date.now();$('acWipe').textContent='Tap again to delete all';setTimeout(()=>{$('acWipe').textContent='Delete all my subscriptions'},4000);return}
