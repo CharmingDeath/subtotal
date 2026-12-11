@@ -916,6 +916,9 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- start ---------- */
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+// Links that end in #login (like the one on joshua-dsouza.com) open the Log in screen instead of Create account
+const wantsLogin=/^#log-?in$/i.test(location.hash)||new URLSearchParams(location.search).has('login');
+const firstPane=()=>wantsLogin?'vLogin':'vSignup';
 (async()=>{
  if(!configured){
   // Old builds opened a sample account automatically: clear what it left behind.
@@ -923,10 +926,10 @@ function loadScript(src){return new Promise((res,rej)=>{const s=document.createE
   $('setupNote').hidden=false;
   const email=lSession.get(),u=email&&lUsers()[email];
   if(u&&window.crypto?.subtle){user={email,id:u.id};enter()}
-  else{lSession.clear();go(Object.keys(lUsers()).length?'vLogin':'vSignup');
+  else{lSession.clear();go(wantsLogin||Object.keys(lUsers()).length?'vLogin':'vSignup');
    if(!window.crypto?.subtle){$('setupNote').textContent='Open Subtotal over https to create an account.'}}
   return}
- go('vSignup');
+ go(firstPane());
  try{
   await loadScript('vendor/supabase-2.45.4.js');
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storage:authStore,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
