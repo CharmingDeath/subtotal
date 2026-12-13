@@ -981,7 +981,7 @@ const firstPane=()=>wantsLogin?'vLogin':'vSignup';
  try{
   await loadScript('vendor/supabase-2.45.4.js');
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storage:authStore,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
-  if(!/^(localhost|127\.|$)/.test(location.hostname))sb.rpc('count_visit').then(()=>{},()=>{});
+  if(/(^|\.)subtotal\.work$/.test(location.hostname))sb.rpc('count_visit').then(()=>{},()=>{});
   sb.auth.onAuthStateChange((ev,session)=>{
    if(ev==='PASSWORD_RECOVERY'){recovering=true;go('vReset');return}
    if(ev==='SIGNED_OUT'){user=null;items=[];go('vSignup')}
