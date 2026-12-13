@@ -3,3 +3,5 @@ node_modules/
 # Local design screenshots and the owner's personal seed data stay off the public repo
 design/
 supabase/seed-my-subscriptions.sql
+# Supabase CLI working files
+supabase/.temp/

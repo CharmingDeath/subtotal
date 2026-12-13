@@ -7,6 +7,9 @@ Subtotal is a minimal subscription tracker with personal accounts. Each person s
 - `index.html` is the whole website: one static page, with no build step.
 - Accounts and data use [Supabase](https://supabase.com) (free tier), which handles email sign-up, email confirmation, password resets and sessions.
 - `supabase/schema.sql` creates the tables. Row level security means each account can only read and change its own rows, so the public key in `index.html` is safe to publish.
+- `faq.html` answers common questions and is the only page with the owner's contact email. `privacy.html` is the privacy notice.
+- `stats.html` is the owner-only stats page (visits, sign-ups, active users, and a support list of accounts). It sends everyone else to the home page, refreshes every 5 seconds, and is reached from the owner's account sheet.
+- `supabase/stats.sql` adds what the stats page needs: an anonymous daily visit tally (no cookies or IP addresses), each profile's last active date, and the owner-only `get_stats()` and `get_accounts()` functions. Run it after `schema.sql`.
 - `vendor/supabase-2.45.4.js` is the Supabase client library, served from this site rather than a CDN (MIT licence in `vendor/supabase-LICENSE`).
 - Until the keys are added, the page runs in preview mode with sample data in the browser.
 
@@ -33,7 +36,7 @@ The site is plain static files, so GitHub Pages hosts it for free. No other plat
 ## Accounts: Supabase (about 10 minutes)
 
 1. **Create a Supabase project** at supabase.com (free). Pick a strong database password and the region nearest you.
-2. **Create the tables:** in Supabase open *SQL Editor*, paste all of `supabase/schema.sql`, and press *Run*.
+2. **Create the tables:** in Supabase open *SQL Editor*, paste all of `supabase/schema.sql`, and press *Run*. Then do the same with `supabase/stats.sql` (change `owner_email` in it to your own address first).
 3. **Copy the keys:** in *Project Settings > API*, copy the *Project URL* and the *anon public* key into the two lines at the top of the script in `index.html` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). Never use the *service_role* key in the page.
 4. **Set the site address:** in *Authentication > URL Configuration*, set *Site URL* to your domain (for example `https://subtotal.app`) and add it under *Redirect URLs*.
 5. **Recommended settings** (*Authentication > Providers > Email*): keep *Confirm email* on and set the minimum password length to 10. Under *Authentication > Emails*, change the templates' wording to say Subtotal.

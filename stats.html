@@ -56,6 +56,24 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;marg
 th,td{text-align:right;padding:5px 4px;border-top:1px solid var(--sep)}
 th:first-child,td:first-child{text-align:left}
 th{font-weight:500;color:var(--sub)}
+.acHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:32px 0 10px}
+.acHead h2{margin:0 8px}
+#acQ{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:0;border-radius:12px;padding:9px 14px;min-height:40px;width:min(100%,260px);outline-offset:2px}
+#acQ::placeholder{color:var(--sub)}
+.accts{background:var(--card);border-radius:18px;overflow:hidden}
+.acc{display:flex;align-items:center;gap:14px;padding:14px 20px;min-height:68px}
+.acc+.acc{border-top:1px solid var(--sep)}
+.acI{width:36px;height:36px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
+.acM{flex:1;display:grid;gap:1px}
+.acM b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acM a{font-size:13px;color:var(--sub);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(hover:hover){.acM a:hover{color:var(--ink);text-decoration:underline}}
+.acR{text-align:right;display:grid;gap:1px;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;flex:none}
+.acR b{color:var(--ink);font-weight:500}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--fill);color:var(--sub);margin-left:6px;vertical-align:1px}
+.acEmpty{padding:28px 20px;text-align:center;color:var(--sub);font-size:14px}
+.acMore{font-size:12px;color:var(--sub);margin:10px 8px 0}
+@media(max-width:480px){.acc{flex-wrap:wrap;padding:14px 16px}.acR{flex-basis:100%;text-align:left;display:flex;flex-wrap:wrap;gap:2px 12px;padding-left:50px}}
 .note{font-size:12px;color:var(--sub);margin:20px 8px 0;line-height:1.55}
 @media(hover:hover){.back:hover{color:var(--ink)}}
 @media(max-width:720px){.funnel{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:minmax(0,1fr)}}
@@ -96,6 +114,10 @@ th{font-weight:500;color:var(--sub)}
     <div class="tiles" style="margin-top:12px">
       <div class="tile"><h3>Subscriptions</h3><dl><dt>Tracked in total</dt><dd id="sN"></dd><dt>Average per person</dt><dd id="sAvg"></dd></dl></div>
     </div>
+
+    <div class="acHead"><h2 id="acTitle">Accounts</h2><input id="acQ" type="search" placeholder="Search name or email" aria-label="Search accounts" autocomplete="off"></div>
+    <div class="accts" id="accts"></div>
+    <p class="acMore" id="acMore" hidden></p>
 
     <p class="note">Visits count each time the Subtotal page opens (reloads included, no cookies), so they’re approximate. “Active” means opened Subtotal while logged in. Your own account is left out of every count. Days are in UTC.</p>
   </div>
@@ -160,7 +182,23 @@ function chart(days){
  if(days.length){$('c0').textContent=fmtDay(days[0].day,{day:'numeric',month:'short'});$('c1').textContent=fmtDay(days[days.length-1].day,{day:'numeric',month:'short'})}
 }
 
-let last=null;
+let last=null,accts=[],acJs='';
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const ago=(d,today)=>{if(!d)return'never';const n=Math.round((Date.parse(today+'T00:00:00Z')-Date.parse(d+'T00:00:00Z'))/864e5);return n<=0?'today':n===1?'yesterday':n<31?n+' days ago':fmtDay(d,{day:'numeric',month:'short',year:'numeric'})};
+function showAccounts(){
+ const q=$('acQ').value.trim().toLowerCase(),today=last?.today||new Date().toISOString().slice(0,10);
+ const list=q?accts.filter(a=>(a.name+' '+a.email).toLowerCase().includes(q)):accts;
+ $('acTitle').textContent='Accounts ('+n(accts.length)+')';
+ const shown=list.slice(0,100);
+ $('accts').innerHTML=shown.length?shown.map(a=>{
+  const nm=a.name||'No name',ini=(a.name||a.email||'?').trim().charAt(0).toUpperCase();
+  const joined=new Date(a.joined).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+  return `<div class="acc"><span class="acI" aria-hidden="true">${esc(ini)}</span><span class="acM"><b>${esc(nm)}${a.confirmed?'':'<span class="pill">Not confirmed</span>'}</b><a href="mailto:${encodeURIComponent(a.email)}?subject=Subtotal">${esc(a.email)}</a></span><span class="acR"><span>Joined <b>${esc(joined)}</b></span><span>Active ${esc(ago(a.last_seen,today))} · ${n(a.subs)} sub${a.subs==1?'':'s'}</span></span></div>`}).join('')
+  :`<div class="acEmpty">${q?'No accounts match.':'No accounts yet.'}</div>`;
+ $('acMore').hidden=list.length<=100;$('acMore').textContent='Showing the newest 100 of '+n(list.length)+'. Search to find others.';
+}
+$('acQ').addEventListener('input',showAccounts);
+window.__showAccounts=a=>{accts=a||[];showAccounts()};
 addEventListener('resize',()=>{if(last)chart(last.daily||[])});
 window.__showStats=s=>{last=s;show(s)};
 
@@ -171,9 +209,9 @@ let sb=null,timer=0,busy=false;
 async function pull(){
  if(busy||document.hidden)return;busy=true;
  try{
-  const {data,error}=await sb.rpc('get_stats');
+  const [{data,error},ac]=await Promise.all([sb.rpc('get_stats'),sb.rpc('get_accounts')]);
   if(error){if(error.code==='42501'||error.code==='PGRST301'||/jwt|not allowed/i.test(error.message||''))return away();throw error}
-  last=data;show(data);$('live').classList.remove('off');
+  last=data;show(data);if(!ac.error){const js=JSON.stringify(ac.data||[]);if(js!==acJs){acJs=js;accts=ac.data||[];showAccounts()}}$('live').classList.remove('off');
  }catch(e){$('live').classList.add('off');$('lede').textContent='· reconnecting…'}
  finally{busy=false}
 }

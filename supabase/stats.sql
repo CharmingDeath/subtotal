@@ -126,3 +126,46 @@ end;
 $$;
 revoke execute on function public.get_stats() from public, anon;
 grant execute on function public.get_stats() to authenticated;
+
+-- 4. The owner's list of accounts, for support: name, email, sign-up date,
+-- confirmed or not, last active date and HOW MANY subscriptions (never which ones).
+-- Anyone else gets an error and sees nothing.
+create or replace function public.get_accounts()
+returns json
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  owner_email constant text := 'joshuadsouza069@gmail.com';
+begin
+  if not exists (
+    select 1 from auth.users
+     where id = auth.uid()
+       and lower(email) = owner_email
+       and email_confirmed_at is not null
+  ) then
+    raise exception 'Not allowed' using errcode = '42501';
+  end if;
+
+  return coalesce((
+    select json_agg(a order by a.joined desc)
+      from (
+        select coalesce(p.name, '') as name,
+               u.email,
+               u.created_at as joined,
+               u.email_confirmed_at is not null as confirmed,
+               p.last_seen,
+               (select count(*) from public.subscriptions s where s.user_id = u.id) as subs
+          from auth.users u
+          left join public.profiles p on p.id = u.id
+         where lower(coalesce(u.email, '')) <> owner_email
+         order by u.created_at desc
+         limit 500
+      ) a
+  ), '[]'::json);
+end;
+$$;
+revoke execute on function public.get_accounts() from public, anon;
+grant execute on function public.get_accounts() to authenticated;
