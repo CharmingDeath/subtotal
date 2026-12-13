@@ -1,0 +1,31 @@
+# Daily check-in so the free Supabase project is never paused for inactivity.
+# Runs on GitHub's computers, so it works even when nobody's Mac is on.
+# Calls public.ping(), which only returns 'ok'. The key is the same public
+# (publishable) key already in index.html, so nothing secret is stored here.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # every day at 09:17 UTC
+  workflow_dispatch: {}     # "Run workflow" button in the Actions tab
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the database
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -s -m 30 -o /dev/null -w '%{http_code}' -X POST \
+              "https://ynsnqwornqzndnslcbfn.supabase.co/rest/v1/rpc/ping" \
+              -H "apikey: sb_publishable_yBPc6RcMHko4dIMzVTsJHQ_jVsJ47Tx" \
+              -H "Content-Type: application/json" -d '{}')
+            echo "Attempt $attempt: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::error::Supabase did not answer the daily check-in"
+          exit 1
