@@ -977,19 +977,32 @@ const firstPane=()=>wantsLogin?'vLogin':'vSignup';
   else{lSession.clear();go(wantsLogin||Object.keys(lUsers()).length?'vLogin':'vSignup');
    if(!window.crypto?.subtle){$('setupNote').textContent='Open Subtotal over https to create an account.'}}
   return}
- go(firstPane());
+ // Read the email link before Supabase clears it from the address bar.
+ const hp=new URLSearchParams(location.hash.slice(1)),qp=new URLSearchParams(location.search);
+ const tokenHash=qp.get('token_hash'),linkType=hp.get('type')||qp.get('type');
+ const linkErr=hp.get('error_code')||hp.get('error')||qp.get('error_code')||qp.get('error');
+ if(linkType==='recovery'&&!linkErr)recovering=true;
+ go(recovering?'vReset':firstPane());
  try{
   await loadScript('vendor/supabase-2.45.4.js');
-  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storage:authStore,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+  // Implicit flow: email links (reset password, confirm email) work on any device or browser,
+  // not only the one that asked for them, which is what PKCE requires.
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storage:authStore,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});
   if(/(^|\.)subtotal\.work$/.test(location.hostname))sb.rpc('count_visit').then(()=>{},()=>{});
   sb.auth.onAuthStateChange((ev,session)=>{
    if(ev==='PASSWORD_RECOVERY'){recovering=true;go('vReset');return}
    if(ev==='SIGNED_OUT'){user=null;items=[];go('vSignup')}
   });
-  const {data}=await sb.auth.getSession();
-  if(recovering||location.hash.includes('type=recovery')){recovering=true;go('vReset')}
-  else if(data.session){user=data.session.user;enter()}
+  let {data}=await sb.auth.getSession();
+  // Links built from {{ .TokenHash }} in the email template are verified here instead.
+  if(tokenHash&&linkType==='recovery'){const r=await sb.auth.verifyOtp({token_hash:tokenHash,type:'recovery'});
+   recovering=true;data={session:r.error?null:r.data.session}}
   history.replaceState(null,'',location.pathname);
+  if(recovering&&data.session){user=data.session.user;go('vReset')}
+  else if(recovering||linkErr){recovering=false;go(linkType==='recovery'||!linkType?'vForgot':'vLogin');
+   const msg='That link has expired or was already used. '+(linkType==='recovery'||!linkType?'Enter your email for a new one.':'Log in or ask for a new one.');
+   ($('vForgot').hidden?$('liErr'):$('fpErr')).textContent=msg}
+  else if(data.session){user=data.session.user;enter()}
  }catch(e){$('setupNote').hidden=false;$('setupNote').textContent='Couldn’t reach the account service. Check your connection and reload.'}
 })();
 }
