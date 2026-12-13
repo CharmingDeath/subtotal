@@ -22,6 +22,11 @@ main{max-width:880px;margin:0 auto;padding:max(28px,env(safe-area-inset-top,0px)
 .back svg{width:8px;height:14px}
 h1{font-size:34px;line-height:1.15;letter-spacing:-.03em;margin:18px 0 4px}
 .lede{color:var(--sub);font-size:14px;margin:0 0 28px}
+.live{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#5fb98a;animation:pulse 2s infinite}
+.live.off::before{background:var(--sub);animation:none}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.live::before{animation:none}}
 .msg{background:var(--card);border-radius:18px;padding:22px;color:var(--sub)}
 .msg a{color:var(--ink)}
 h2{font-size:13px;font-weight:500;color:var(--sub);margin:32px 8px 10px}
@@ -61,7 +66,7 @@ th{font-weight:500;color:var(--sub)}
 <main>
   <a class="back" href="./"><svg viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1L1 7l6 6"/></svg>Subtotal</a>
   <h1>Stats</h1>
-  <p class="lede" id="lede">Only the owner can see this page.</p>
+  <p class="lede"><span class="live" id="live">Live</span> <span id="lede">Connecting…</span></p>
 
   <div class="msg" id="msg">Loading…</div>
 
@@ -124,7 +129,7 @@ function show(s){
  $('a7').textContent=n(a.d7);$('a30').textContent=n(a.d30);$('aA').textContent=n(a.all);
  $('uT').textContent=n(act.today);$('u7').textContent=n(act.d7);$('u30').textContent=n(act.d30);
  $('sN').textContent=n(u.subs);$('sAvg').textContent=u.with_subs?Number(u.avg).toFixed(1):'—';
- $('lede').textContent='Only the owner can see this page. Updated '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'.';
+ $('lede').textContent='· updated '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'});
  $('msg').hidden=true;$('out').hidden=false;
  chart(s.daily||[]);
  $('tbl').innerHTML=(s.daily||[]).slice().reverse().map(d=>`<tr><td>${fmtDay(d.day,{weekday:'short',day:'numeric',month:'short'})}</td><td>${n(d.visits)}</td><td>${n(d.signups)}</td></tr>`).join('');
@@ -159,17 +164,30 @@ let last=null;
 addEventListener('resize',()=>{if(last)chart(last.daily||[])});
 window.__showStats=s=>{last=s;show(s)};
 
+// Only the owner ever sees this page: anyone else is sent to the home page.
+const away=()=>location.replace('./');
+const REFRESH=5000;
+let sb=null,timer=0,busy=false;
+async function pull(){
+ if(busy||document.hidden)return;busy=true;
+ try{
+  const {data,error}=await sb.rpc('get_stats');
+  if(error){if(error.code==='42501'||error.code==='PGRST301'||/jwt|not allowed/i.test(error.message||''))return away();throw error}
+  last=data;show(data);$('live').classList.remove('off');
+ }catch(e){$('live').classList.add('off');$('lede').textContent='· reconnecting…'}
+ finally{busy=false}
+}
+const start=()=>{clearInterval(timer);timer=setInterval(pull,REFRESH)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();start()}});
+addEventListener('focus',pull);
 (async()=>{
- const msg=$('msg');
  try{
   if(!window.supabase)throw new Error('offline');
-  const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storage:authStore,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}});
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storage:authStore,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}});
   const {data:{session}}=await sb.auth.getSession();
-  if(!session){msg.innerHTML='Log in to Subtotal with the owner account first, then come back. <a href="./#login">Log in</a>';return}
-  const {data,error}=await sb.rpc('get_stats');
-  if(error){msg.textContent=error.code==='42501'?'This page is only for the owner of Subtotal.':'Couldn’t load the stats. If this is new, run supabase/stats.sql in Supabase first.';return}
-  last=data;show(data);
- }catch(e){msg.textContent='Couldn’t reach the account service. Check your connection and reload.'}
+  if(!session||String(session.user?.email||'').toLowerCase()!=='joshuadsouza069@gmail.com')return away();
+  await pull();start();
+ }catch(e){$('msg').textContent='Couldn’t reach the account service. Check your connection and reload.';$('live').classList.add('off')}
 })();
 }
 </script>
