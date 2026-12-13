@@ -137,7 +137,12 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:none;border
 .err:empty{display:none}
 .fine{color:var(--sub);font-size:12px;margin:18px 4px 0;line-height:1.5}
 .center{text-align:center}
-.faqL{margin:-20px 0 0}a.link{display:inline-block;line-height:24px;text-decoration:none}
+.faqL{margin:-20px 0 0}
+.resume{width:100%;display:flex;align-items:center;gap:14px;border:0;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;min-height:68px;text-align:left}
+.rsI{width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center;font-weight:600;flex:none}
+.rsT{flex:1;display:grid;gap:2px}.rsT b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rsT>span{font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.resume svg{width:8px;height:14px;color:var(--sub);flex:none}
+.orLine{text-align:center;color:var(--sub);font-size:13px;margin:16px 0}a.link{display:inline-block;line-height:24px;text-decoration:none}
 .banner{font-size:13px;color:var(--sub);background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:24px;line-height:1.5}
 /* sheets */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center;z-index:10;opacity:0;visibility:hidden;transition:opacity .35s var(--ios),visibility 0s .45s}
@@ -426,6 +431,8 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
     <button type="button" class="back" data-go="vSignup"><svg viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1L1 7l6 6"/></svg>Back</button>
     <h1>Log in</h1>
     <p class="lede">Welcome back.</p>
+    <button type="button" class="resume" id="liResume" hidden><span class="rsI" id="rsI">?</span><span class="rsT"><b id="rsN">Continue</b><span id="rsE"></span></span><svg viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></button>
+    <p class="orLine" id="liOr" hidden>or log in with your password</p>
     <div class="card fields">
       <div class="f"><input id="liEmail" type="email" placeholder="Email" autocomplete="username" aria-label="Email" required></div>
       <div class="f"><input id="liPass" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password" required><button type="button" class="show" data-show="liPass">Show</button></div>
@@ -471,7 +478,7 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
 <!-- Signed in -->
 <div class="shell" id="app" hidden>
   <header class="top">
-    <div class="ttl"><a class="hlogo m-only" href="faq.html" aria-label="About Subtotal and FAQ" title="About Subtotal · FAQ"><img class="logo logo-s" src="assets/logo-mark.svg" alt="" width="96" height="96"></a><div><h1>Subscriptions</h1><div class="status" id="status">Loading</div></div></div>
+    <div class="ttl"><a class="hlogo m-only" href="./#login" data-home aria-label="Subtotal home" title="Subtotal home"><img class="logo logo-s" src="assets/logo-mark.svg" alt="" width="96" height="96"></a><div><h1>Subscriptions</h1><div class="status" id="status">Loading</div></div></div>
     <div class="hbtns">
       <a class="faqBtn" href="faq.html" title="Questions and contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg><span>FAQ</span></a>
       <button class="me m-only" id="meBtn" aria-label="Account">?</button>
@@ -480,7 +487,7 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
   </header>
 
   <aside class="side">
-    <a class="brand" href="faq.html" title="About Subtotal · FAQ"><img class="logo logo-s" src="assets/logo-mark.svg" alt="" width="96" height="96">Subtotal</a>
+    <a class="brand" href="./#login" data-home title="Subtotal home"><img class="logo logo-s" src="assets/logo-mark.svg" alt="" width="96" height="96">Subtotal</a>
     <section class="card total" aria-label="Totals">
       <div class="lbl" id="moLbl">Monthly</div>
       <div class="big" id="mo">—</div>
@@ -631,10 +638,18 @@ $('tAct').onclick=()=>{tFn&&tFn();tFn=null;$('toast').classList.remove('on')};
 
 /* ---------- screens ---------- */
 const PANES=['vSignup','vLogin','vForgot','vCheck','vReset'];
-function go(id){for(const p of PANES)$(p).hidden=p!==id;$('auth').hidden=false;$('app').hidden=true;window.scrollTo(0,0);
+function go(id){for(const p of PANES)$(p).hidden=p!==id;{const r=!!user&&id==='vLogin';$('liResume').hidden=!r;$('liOr').hidden=!r}$('auth').hidden=false;$('app').hidden=true;window.scrollTo(0,0);
  const first=$(id).querySelector('input');if(first&&!matchMedia('(hover:none) and (pointer:coarse)').matches)first.focus({preventScroll:true})}
 function showApp(){$('auth').hidden=true;$('app').hidden=false;render()}
+// Logo while signed in: back to the landing page, Log in filled in, one tap to continue.
+function goHome(){
+ $('liEmail').value=user.email||'';$('liPass').value='';$('liErr').textContent='';
+ $('rsN').textContent=profile.name?'Continue as '+profile.name:'Continue to your subscriptions';$('rsE').textContent=user.email||'';$('rsI').textContent=$('meBtn').textContent;
+ go('vLogin');history.replaceState(null,'','#login');
+ if(!matchMedia('(hover:none) and (pointer:coarse)').matches)$('liResume').focus({preventScroll:true})}
+$('liResume').onclick=()=>{history.replaceState(null,'',location.pathname);showApp()};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();go(g.dataset.go)}
+ const h=e.target.closest('[data-home]');if(h&&user){e.preventDefault();goHome()}
  const s=e.target.closest('[data-show]');if(s){const i=$(s.dataset.show);i.type=i.type==='password'?'text':'password';s.textContent=i.type==='password'?'Show':'Hide'}});
 
 /* ---------- password rules ---------- */
