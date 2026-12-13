@@ -97,6 +97,10 @@ drop trigger if exists subscriptions_limit on public.subscriptions;
 create trigger subscriptions_limit before insert on public.subscriptions
   for each row execute function public.limit_subscriptions();
 
+-- The two trigger functions above run only as triggers: nobody calls them over the API.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.limit_subscriptions() from public, anon, authenticated;
+
 -- Let a signed-in person delete their own account. Their profile and subscriptions
 -- go with it (on delete cascade). Nobody can delete anyone else's account.
 create or replace function public.delete_my_account()
