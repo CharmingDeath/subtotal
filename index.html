@@ -371,7 +371,21 @@ body.pushed{overflow:hidden}
 .hlogo:active,a.brand:active{transform:scale(.94)}
 a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:10px;transition:transform .25s var(--press),opacity .2s}
 .top h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:599px){.top{align-items:flex-end}.ttl{flex-direction:column;align-items:flex-start;gap:14px}}
+.faqBtn{height:44px;border-radius:22px;background:var(--card);color:var(--ink);display:inline-flex;align-items:center;gap:7px;padding:0 17px 0 14px;text-decoration:none;font-weight:600;font-size:15px;flex:none;transition:transform .25s var(--press),background-color .2s}
+.faqBtn svg{width:19px;height:19px;flex:none}
+.faqBtn:active{transform:scale(.95)}
+@media(hover:hover){.faqBtn:hover{background:var(--card2)}}
+/* phones: logo + FAQ on the first row, title + account + add on the second */
+@media(max-width:599px){
+ .top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"logo faq faq" "ttl me add";column-gap:8px;row-gap:14px;align-items:center}
+ .ttl,.hbtns{display:contents}
+ .hlogo{grid-area:logo;justify-self:start}
+ .ttl>div{grid-area:ttl}
+ .faqBtn{grid-area:faq;justify-self:end;height:34px;padding:0 13px 0 10px;font-size:14px;gap:6px}
+ .faqBtn svg{width:17px;height:17px}
+ #meBtn{grid-area:me}.hbtns .add{grid-area:add}
+}
+@media(max-width:379px){.top{column-gap:6px}.top h1{font-size:26px}}
 .pvLink{position:absolute;left:max(20px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;min-height:36px;padding:0 2px;font-size:12px;color:var(--sub);text-decoration:none;transition:color .2s}
 @media(hover:hover){.contact:hover,.mail:hover,.pvLink:hover{color:var(--ink)}.mail:hover{background:var(--card)}.hlogo:hover,a.brand:hover{opacity:.8}}
 @media(max-width:1023px){.auth{padding-bottom:72px}}
@@ -459,6 +473,7 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
   <header class="top">
     <div class="ttl"><a class="hlogo m-only" href="faq.html" aria-label="About Subtotal and FAQ" title="About Subtotal · FAQ"><img class="logo logo-s" src="assets/logo-mark.svg" alt="" width="96" height="96"></a><div><h1>Subscriptions</h1><div class="status" id="status">Loading</div></div></div>
     <div class="hbtns">
+      <a class="faqBtn" href="faq.html" title="Questions and contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg><span>FAQ</span></a>
       <button class="me m-only" id="meBtn" aria-label="Account">?</button>
       <button class="add" id="addBtn" aria-label="Add subscription" title="New subscription (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="addT">New</span></button>
     </div>
