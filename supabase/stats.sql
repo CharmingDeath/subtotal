@@ -46,6 +46,53 @@ $$;
 revoke execute on function public.mark_seen() from public, anon;
 grant execute on function public.mark_seen() to authenticated;
 
+-- 2b. Deleted accounts: an anonymous note kept when any account is deleted, so the
+-- owner can count how many people leave. No name, email or user id is kept: only the
+-- dates, whether the email was confirmed and how many subscriptions it had.
+-- Counting started on 14 Dec 2026; earlier deletions left no record.
+create table if not exists public.account_deletions (
+  id bigint generated always as identity primary key,
+  deleted_at timestamptz not null default now(),
+  joined_at timestamptz,
+  confirmed boolean,
+  subs integer,
+  last_seen date
+);
+alter table public.account_deletions enable row level security;
+-- No policies and no grants: only get_stats() reads it.
+revoke all on public.account_deletions from anon, authenticated;
+
+create or replace function public.log_account_deletion()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  -- Runs BEFORE the delete, while the profile and subscriptions still exist.
+  if lower(coalesce(old.email, '')) <> 'joshuadsouza069@gmail.com' then
+    begin
+      insert into public.account_deletions (joined_at, confirmed, subs, last_seen)
+      values (
+        old.created_at,
+        old.email_confirmed_at is not null,
+        (select count(*) from public.subscriptions s where s.user_id = old.id),
+        (select p.last_seen from public.profiles p where p.id = old.id)
+      );
+    exception when others then
+      null;  -- never let the note stop someone deleting their account
+    end;
+  end if;
+  return old;
+end;
+$$;
+revoke execute on function public.log_account_deletion() from public, anon, authenticated;
+
+drop trigger if exists on_auth_user_deleted on auth.users;
+create trigger on_auth_user_deleted
+  before delete on auth.users
+  for each row execute function public.log_account_deletion();
+
 -- 3. The owner's numbers. Anyone else gets an error and sees nothing.
 -- The owner is recognised by their confirmed email; their own account is left out
 -- of the user counts so the numbers show real customers only.
@@ -105,6 +152,20 @@ begin
       'd7',    (select count(*) from people where last_seen > today - 7),
       'd30',   (select count(*) from people where last_seen > today - 30)
     ),
+    'left', json_build_object(
+      'since',    date '2026-12-14',
+      'all',      (select count(*) from public.account_deletions),
+      'd7',       (select count(*) from public.account_deletions where (deleted_at at time zone 'utc')::date > today - 7),
+      'd30',      (select count(*) from public.account_deletions where (deleted_at at time zone 'utc')::date > today - 30),
+      'avg_days', (select round(avg(extract(epoch from deleted_at - joined_at) / 86400)) from public.account_deletions where joined_at is not null),
+      'recent',   coalesce((
+        select json_agg(r order by r.deleted_at desc)
+          from (select deleted_at, joined_at, confirmed, subs, last_seen
+                  from public.account_deletions
+                 order by deleted_at desc
+                 limit 50) r
+      ), '[]'::json)
+    ),
     'usage', json_build_object(
       'with_subs',  (select count(*) from subs),
       'subs',       coalesce((select sum(n) from subs), 0),
@@ -114,7 +175,8 @@ begin
       select json_agg(json_build_object(
                'day', d.day,
                'visits', coalesce(v.views, 0),
-               'signups', (select count(*) from people where joined = d.day)
+               'signups', (select count(*) from people where joined = d.day),
+               'left',    (select count(*) from public.account_deletions x where (x.deleted_at at time zone 'utc')::date = d.day)
              ) order by d.day)
         from days d
         left join public.page_views v on v.day = d.day

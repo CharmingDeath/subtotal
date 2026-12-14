@@ -66,11 +66,14 @@ th{font-weight:500;color:var(--sub)}
 .acI{width:36px;height:36px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
 .acM{flex:1;display:grid;gap:1px}
 .acM b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.acM a{font-size:13px;color:var(--sub);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acM a,.acM .acS{font-size:13px;color:var(--sub);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(hover:hover){.acM a:hover{color:var(--ink);text-decoration:underline}}
 .acR{text-align:right;display:grid;gap:1px;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;flex:none}
 .acR b{color:var(--ink);font-weight:500}
 .pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--fill);color:var(--sub);margin-left:6px;vertical-align:1px}
+.lfList{margin-top:12px}
+.lfList .acI{color:var(--sub)}
+.lfList .acM b{white-space:normal}
 .acEmpty{padding:28px 20px;text-align:center;color:var(--sub);font-size:14px}
 .acMore{font-size:12px;color:var(--sub);margin:10px 8px 0}
 @media(max-width:480px){.acc{flex-wrap:wrap;padding:14px 16px}.acR{flex-basis:100%;text-align:left;display:flex;flex-wrap:wrap;gap:2px 12px;padding-left:50px}}
@@ -102,7 +105,7 @@ th{font-weight:500;color:var(--sub)}
       <svg id="svg" role="img" aria-label="Bar chart of visits per day over the last 30 days"></svg>
       <div class="tip" id="tip" hidden></div>
       <div class="cap"><span id="c0"></span><span id="c1"></span></div>
-      <details><summary>Show as table</summary><table><thead><tr><th>Day</th><th>Visits</th><th>New accounts</th></tr></thead><tbody id="tbl"></tbody></table></details>
+      <details><summary>Show as table</summary><table><thead><tr><th>Day</th><th>Visits</th><th>New accounts</th><th>Deleted</th></tr></thead><tbody id="tbl"></tbody></table></details>
     </div>
 
     <h2>At a glance</h2>
@@ -115,11 +118,20 @@ th{font-weight:500;color:var(--sub)}
       <div class="tile"><h3>Subscriptions</h3><dl><dt>Tracked in total</dt><dd id="sN"></dd><dt>Average per person</dt><dd id="sAvg"></dd></dl></div>
     </div>
 
+    <h2>Deleted accounts</h2>
+    <div class="tiles">
+      <div class="tile"><h3>Accounts deleted</h3><dl><dt>Last 7 days</dt><dd id="l7"></dd><dt>Last 30 days</dt><dd id="l30"></dd><dt>All time</dt><dd id="lA"></dd></dl></div>
+      <div class="tile"><h3>Staying vs leaving</h3><dl><dt>Ever made</dt><dd id="lEver"></dd><dt>Still here</dt><dd id="lKept"></dd><dt>Left</dt><dd id="lGone"></dd></dl></div>
+      <div class="tile"><h3>Before leaving</h3><dl><dt>Average stay</dt><dd id="lAvg"></dd><dt>Counted since</dt><dd id="lSince"></dd></dl></div>
+    </div>
+    <div class="accts lfList" id="lfList"></div>
+    <p class="acMore" id="lfMore" hidden></p>
+
     <div class="acHead"><h2 id="acTitle">Accounts</h2><input id="acQ" type="search" placeholder="Search name or email" aria-label="Search accounts" autocomplete="off"></div>
     <div class="accts" id="accts"></div>
     <p class="acMore" id="acMore" hidden></p>
 
-    <p class="note">Visits count each time the Subtotal page opens (reloads included, no cookies), so they’re approximate. “Active” means opened Subtotal while logged in. Your own account is left out of every count. Days are in UTC.</p>
+    <p class="note">Visits count each time the Subtotal page opens (reloads included, no cookies), so they’re approximate. “Active” means opened Subtotal while logged in. Deleted accounts are counted from 14 Dec 2026 and kept anonymous (no name or email, only dates and how many subscriptions they had). Your own account is left out of every count. Days are in UTC.</p>
   </div>
 </main>
 
@@ -152,9 +164,10 @@ function show(s){
  $('uT').textContent=n(act.today);$('u7').textContent=n(act.d7);$('u30').textContent=n(act.d30);
  $('sN').textContent=n(u.subs);$('sAvg').textContent=u.with_subs?Number(u.avg).toFixed(1):'—';
  $('lede').textContent='· updated '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit',second:'2-digit'});
+ showLeft(s.left,a.all,s.today);
  $('msg').hidden=true;$('out').hidden=false;
  chart(s.daily||[]);
- $('tbl').innerHTML=(s.daily||[]).slice().reverse().map(d=>`<tr><td>${fmtDay(d.day,{weekday:'short',day:'numeric',month:'short'})}</td><td>${n(d.visits)}</td><td>${n(d.signups)}</td></tr>`).join('');
+ $('tbl').innerHTML=(s.daily||[]).slice().reverse().map(d=>`<tr><td>${fmtDay(d.day,{weekday:'short',day:'numeric',month:'short'})}</td><td>${n(d.visits)}</td><td>${n(d.signups)}</td><td>${n(d.left)}</td></tr>`).join('');
 }
 
 function chart(days){
@@ -173,13 +186,33 @@ function chart(days){
    el('path',{class:'b',d:`M${x},${y(0)}v${-(h-r)}a${r},${r} 0 0 1 ${r},${-r}h${bw-2*r}a${r},${r} 0 0 1 ${r},${r}v${h-r}z`},g)}
   const hit=el('rect',{class:'hit',x:left+i*cw,y:top,width:cw,height:ph},g);
   const on=()=>{g.classList.add('on');tip.hidden=false;
-   tip.innerHTML=`<b>${fmtDay(d.day,{weekday:'short',day:'numeric',month:'short'})}</b><br>${n(d.visits)} visit${d.visits==1?'':'s'} · ${n(d.signups)} new account${d.signups==1?'':'s'}`;
+   tip.innerHTML=`<b>${fmtDay(d.day,{weekday:'short',day:'numeric',month:'short'})}</b><br>${n(d.visits)} visit${d.visits==1?'':'s'} · ${n(d.signups)} new account${d.signups==1?'':'s'}${d.left?` · ${n(d.left)} deleted`:''}`;
    const bx=box.getBoundingClientRect(),sx=svg.getBoundingClientRect(),cx=sx.left-bx.left+(left+i*cw+cw/2)*sx.width/W;
    tip.style.left=Math.min(bx.width-70,Math.max(70,cx))+'px';tip.style.top=(sx.top-bx.top+y(d.visits)*sx.height/H-8)+'px'};
   const off=()=>{g.classList.remove('on');tip.hidden=true};
   hit.addEventListener('pointerenter',on);hit.addEventListener('pointerleave',off);hit.addEventListener('pointerdown',on);
  });
  if(days.length){$('c0').textContent=fmtDay(days[0].day,{day:'numeric',month:'short'});$('c1').textContent=fmtDay(days[days.length-1].day,{day:'numeric',month:'short'})}
+}
+
+// Deleted accounts: anonymous notes (dates and a subscription count, never a name or email).
+const stay=d=>d==null?'—':d<1?'under a day':d===1?'1 day':d<60?d+' days':Math.round(d/30.44)+' months';
+let lfJs='';
+function showLeft(l,still,today){
+ if(!l)return;
+ const ever=(Number(still)||0)+(Number(l.all)||0);
+ $('l7').textContent=n(l.d7);$('l30').textContent=n(l.d30);$('lA').textContent=n(l.all);
+ $('lEver').textContent=n(ever);$('lKept').textContent=n(still)+(ever?' · '+pct(still,ever):'');$('lGone').textContent=n(l.all)+(ever?' · '+pct(l.all,ever):'');
+ $('lAvg').textContent=l.all?stay(Number(l.avg_days)):'—';$('lSince').textContent=fmtDay(l.since,{day:'numeric',month:'short',year:'numeric'});
+ const js=JSON.stringify(l.recent||[]);if(js===lfJs)return;lfJs=js;
+ const rows=l.recent||[];
+ $('lfList').innerHTML=rows.length?rows.map(r=>{
+  const gone=new Date(r.deleted_at),days=r.joined_at?Math.floor((gone-new Date(r.joined_at))/864e5):null;
+  const dl=gone.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+  const jn=r.joined_at?new Date(r.joined_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'unknown';
+  return `<div class="acc"><span class="acI" aria-hidden="true">×</span><span class="acM"><b>Deleted ${esc(dl)}${r.confirmed===false?'<span class="pill">Never confirmed</span>':''}</b><span class="acS">Joined ${esc(jn)}</span></span><span class="acR"><span>Stayed <b>${esc(stay(days))}</b></span><span>${n(r.subs)} sub${r.subs==1?'':'s'} · active ${esc(ago(r.last_seen,today))}</span></span></div>`}).join('')
+  :`<div class="acEmpty">No one has deleted their account since ${esc(fmtDay(l.since,{day:'numeric',month:'short',year:'numeric'}))}.</div>`;
+ $('lfMore').hidden=!(l.all>rows.length);$('lfMore').textContent='Showing the latest '+n(rows.length)+' of '+n(l.all)+'.';
 }
 
 let last=null,accts=[],acJs='';
