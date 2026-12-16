@@ -631,6 +631,13 @@ function addCycle(d0,c,k){const d=new Date(d0);if(c==='week'){d.setDate(d.getDat
  const day=d0.getDate();d.setDate(1);d.setMonth(d.getMonth()+(c==='year'?12*k:k));const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monthLen=d=>new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+// Billing day: monthly and yearly bills remember the day they charge on (s.payDay), so a bill
+// on the 31st that moves to 28 Feb goes back to 31 Mar. It only counts while it matches the
+// date (or the date is that month's last day), so a hand-picked new date always wins.
+const effDay=(pd,d)=>pd&&(d.getDate()===pd||(d.getDate()===monthLen(d)&&pd>monthLen(d)))?pd:d.getDate();
+function nextDue(d,c,pd){if(c==='week')return addDays(d,7);
+ const x=new Date(d.getFullYear(),d.getMonth()+(c==='year'?12:1),1);x.setDate(Math.min(effDay(pd,d),monthLen(x)));return x}
 // s.due is the next payment date. Pressing Paid moves it on by one billing cycle.
 // If the date passes without Paid, it is "missed" and the user sets the next date by hand.
 const nextPay=s=>parseD(s.due);
@@ -643,9 +650,10 @@ const shortD=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric',...(
 function rel(d){if(!d)return'';const n=days(d);if(n<0)return'Missed';if(n===0)return'Today';if(n===1)return'Tomorrow';if(n<7)return'In '+n+' days';return shortD(d)}
 function dueLabel(d){const n=days(d);if(n===0)return'Due today';if(n===1)return'Due tomorrow';if(n<7)return'Due in '+n+' days';return'Due '+shortD(d)}
 const ord=n=>n+(n%100>10&&n%100<14?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
-function everyText(a,c){if(c==='week')return'Every '+a.toLocaleDateString(undefined,{weekday:'long'});
- if(c==='year')return'Every year on '+a.toLocaleDateString(undefined,{month:'long',day:'numeric'});
- return'Every month on the '+ord(a.getDate())+(a.getDate()>28?' or last day':'')}
+function everyText(a,c,pd){if(c==='week')return'Every '+a.toLocaleDateString(undefined,{weekday:'long'});
+ const day=effDay(pd,a);
+ if(c==='year')return'Every year on '+(day===a.getDate()?a.toLocaleDateString(undefined,{month:'long',day:'numeric'}):a.toLocaleDateString(undefined,{month:'long'})+' '+day);
+ return'Every month on the '+ord(day)+(day>28?' or last day':'')}
 function nextText(d){const n=days(d);if(n===0)return'due today';if(n===1)return'due tomorrow';if(n<14)return'next in '+n+' days';return'next on '+shortD(d)}
 const setSeg=(el,i)=>el.style.setProperty('--i',Math.max(0,i));
 const curName=c=>{try{return new Intl.DisplayNames(undefined,{type:'currency'}).of(c)}catch(e){return c}};
@@ -693,8 +701,8 @@ const authStore={
 /* ---------- data layer ---------- */
 // The database column is still start_date, so no migration is needed: it now holds each
 // subscription's next payment date (older rows with a real start date still work).
-const fromRow=r=>({id:r.id,name:r.name,price:+r.price,currency:safeCur(r.currency),cycle:r.cycle,cat:r.category,color:safeColor(r.color),due:r.start_date||''});
-const toRow=s=>({name:s.name,price:s.price,currency:s.currency,cycle:s.cycle,category:s.cat,color:s.color,start_date:s.due||null});
+const fromRow=r=>({id:r.id,name:r.name,price:+r.price,currency:safeCur(r.currency),cycle:r.cycle,cat:r.category,color:safeColor(r.color),due:r.start_date||'',payDay:r.pay_day||null});
+const toRow=s=>({name:s.name,price:s.price,currency:s.currency,cycle:s.cycle,category:s.cat,color:s.color,start_date:s.due||null,pay_day:s.payDay||null});
 /* ---------- device accounts: used until Supabase is connected ----------
    Each account lives in this browser only: password stored as a salted PBKDF2 hash,
    subscriptions kept under that account's own id, so accounts never see each other's data. */
@@ -874,10 +882,11 @@ function syncSheet(){
  $('save').disabled=!(name&&p>0&&p<100000);
  const v=$('fDue').value,a=parseD(v);
  $('fDue').classList.toggle('empty',!v);
- $('fDueHint').innerHTML=missed(a)?'<span class="miss">This date has passed.</span> Pick the date it next charges you.':a?esc(everyText(a,f.cycle))+' · <b>'+esc(nextText(a))+'</b>':'Pick the date this subscription next charges you.';
+ const pd=sheetDay(a);
+ $('fDueHint').innerHTML=missed(a)?'<span class="miss">This date has passed.</span> Pick the date it next charges you.':a?esc(everyText(a,f.cycle,pd))+' · <b>'+esc(nextText(a))+'</b>':'Pick the date this subscription next charges you.';
  // Paid (editing only): moves the date on by one cycle and saves. Not offered once the date is missed.
  $('fPaid').hidden=!(edit&&a&&!missed(a));
- if(a&&!missed(a))$('fPaidT').textContent='Mark as paid · next on '+shortD(addCycle(a,f.cycle,1));
+ if(a&&!missed(a))$('fPaidT').textContent='Mark as paid · next on '+shortD(nextDue(a,f.cycle,pd));
 }
 const defaultDue=c=>iso(addCycle(today(),c,1));
 function openSheet(s){
@@ -895,14 +904,16 @@ $('fDue').oninput=$('fDue').onchange=()=>{f.touched=true;syncSheet()};
 $('fDue').addEventListener('click',()=>{if(!mqTouch.matches)try{$('fDue').showPicker()}catch(e){}});
 $('fColor').onclick=e=>{const b=e.target.closest('button');if(b){f.color=b.dataset.c;syncSheet()}};
 $('fName').oninput=$('fPrice').oninput=$('fCur').onchange=syncSheet;
+// The billing day shown in the sheet: the stored one while the date is still the stored date.
+function sheetDay(a){if(!a||f.cycle==='week')return null;return edit&&edit.due===iso(a)&&edit.cycle===f.cycle?effDay(edit.payDay,a):a.getDate()}
 $('fPaid').onclick=()=>{const a=parseD($('fDue').value);if(!edit||!a||missed(a)||$('save').disabled)return;
- const was=edit;$('fDue').value=iso(addCycle(a,f.cycle,1));paidNext={was};$('sheet').requestSubmit()};
+ const pd=sheetDay(a);$('fDue').value=iso(nextDue(a,f.cycle,pd));paidNext={was:edit,pd};$('sheet').requestSubmit()};
 let paidNext=null;
 $('sheet').onsubmit=e=>{e.preventDefault();if($('save').disabled)return;
- const due=parseD($('fDue').value)?$('fDue').value:'';
+ const due=parseD($('fDue').value)?$('fDue').value:'',pn=paidNext;paidNext=null;
+ const payDay=!due||f.cycle==='week'?null:pn?pn.pd:sheetDay(parseD(due));
  const item={id:edit?.id||'tmp'+Date.now().toString(36),name:$('fName').value.trim().slice(0,40),price:Math.round(parseFloat($('fPrice').value.replace(',','.'))*100)/100,
-  currency:safeCur($('fCur').value),cycle:f.cycle,color:f.color,cat:$('fCat').value,due};
- const pn=paidNext;paidNext=null;
+  currency:safeCur($('fCur').value),cycle:f.cycle,color:f.color,cat:$('fCat').value,due,payDay};
  close('scrim');setTimeout(async()=>{await upsert(item);if(pn&&items.some(x=>x.id===item.id))paidToast(item,pn.was)},reduce?0:180)};
 $('cancel').onclick=()=>close('scrim');
 $('del').onclick=()=>{const id=edit.id;close('scrim');setTimeout(()=>remove(id),reduce?0:180)};
@@ -954,7 +965,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['sc
 $('addBtn').onclick=()=>openSheet(null);
 function paidToast(now,was){toast(now.name+' paid · next on '+shortD(parseD(now.due)),'Undo',()=>upsert(was))}
 async function markPaid(id){const s=items.find(x=>x.id===id),d=s&&nextPay(s);if(!d||missed(d))return;
- const now={...s,due:iso(addCycle(d,s.cycle,1))};await upsert(now);if(items.some(x=>x.id===id&&x.due===now.due))paidToast(now,s)}
+ const pd=s.cycle==='week'?null:effDay(s.payDay,d),now={...s,due:iso(nextDue(d,s.cycle,pd)),payDay:pd};await upsert(now);if(items.some(x=>x.id===id&&x.due===now.due))paidToast(now,s)}
 $('list').addEventListener('keydown',e=>{const p=e.target.closest('[data-paid]');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();markPaid(p.dataset.paid)}});
 $('list').onclick=e=>{const p=e.target.closest('[data-paid]');if(p){e.preventDefault();markPaid(p.dataset.paid);return}
  const r=e.target.closest('.row');if(!r)return;const s=items.find(x=>x.id===r.dataset.id);if(s)openSheet(s)};

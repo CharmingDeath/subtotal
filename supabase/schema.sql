@@ -22,10 +22,14 @@ create table if not exists public.subscriptions (
   category text not null default 'Other' check (char_length(category) <= 40),
   color text not null default '#cfcfcf' check (color ~ '^#[0-9a-fA-F]{6}$'),
   start_date date,
+  pay_day smallint check (pay_day between 1 and 31),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create index if not exists subscriptions_user_id_idx on public.subscriptions (user_id);
+-- Billing day (added 2026-12-16): the day of the month a monthly or yearly bill charges on,
+-- so a bill on the 31st goes back to the 31st after a shorter month.
+alter table public.subscriptions add column if not exists pay_day smallint check (pay_day between 1 and 31);
 
 -- Row level security: owner-only access.
 alter table public.profiles enable row level security;
