@@ -181,6 +181,16 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:none;border
 .mid .mt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx.soon,.c-next.soon{color:var(--ink);font-weight:500}
 .nodate{opacity:.65}
+.nx.miss,.c-next.miss,.hint .miss{color:var(--red);font-weight:500}
+/* Paid: one tap moves the payment date on by one billing cycle */
+.paid{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px 0 7px;margin:0 2px 0 8px;border-radius:999px;background:var(--acc);color:var(--on);font-size:12px;font-weight:600;line-height:1;vertical-align:1px;cursor:pointer;transition:transform .25s var(--press),opacity .2s}
+.paid svg{width:11px;height:11px;flex:none}
+.pl{margin-top:7px;line-height:0}.pl .paid,.c-next .paid{margin:0}
+.paid:active{transform:scale(.92)}
+.paid:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#fPaid{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 0}
+#fPaid[hidden]{display:none}
+#fPaid svg{width:15px;height:15px}
 .sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;padding:20px;justify-items:center}
 .sw button{width:36px;height:36px;border-radius:50%;border:0;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);transition:transform .25s var(--press),box-shadow .25s var(--ios)}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
@@ -284,6 +294,8 @@ a.plain{display:flex;align-items:center;justify-content:center;text-decoration:n
  .row{display:grid;min-height:68px;padding:14px 24px}
  .row+.row::before{left:24px;right:24px}
  .c-cyc,.c-next,.c-yr{display:block;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .mid .pl{display:none}
+ .c-next{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}.c-next .t{max-width:100%}.c-next .t{overflow:hidden;text-overflow:ellipsis}.c-next .paid{flex:none}
  .c-yr{text-align:right}
  .amt .mt,.mid .nx{display:none}
  .empty{padding:72px 20px}
@@ -554,6 +566,7 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
       <div class="seg" id="fCycle" role="group" aria-label="Billing cycle"><button type="button" data-c="week">Weekly</button><button type="button" data-c="month">Monthly</button><button type="button" data-c="year">Yearly</button></div>
       <div class="card"><div class="fld"><label for="fDue" class="wide">Next payment</label><input id="fDue" type="date" min="2000-01-01" max="2099-12-31" aria-describedby="fDueHint"></div></div>
       <p class="hint" id="fDueHint" aria-live="polite"></p>
+      <button type="button" class="plain" id="fPaid" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><span id="fPaidT">Paid</span></button>
     </div>
     <div class="grp card"><div class="sw" id="fColor" role="group" aria-label="Colour"></div></div>
     <button type="button" class="del" id="del">Delete</button>
@@ -618,14 +631,16 @@ function addCycle(d0,c,k){const d=new Date(d0);if(c==='week'){d.setDate(d.getDat
  const day=d0.getDate();d.setDate(1);d.setMonth(d.getMonth()+(c==='year'?12*k:k));const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return d}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
-// s.due is any payment date of that subscription (usually the next one); once it passes,
-// it rolls forward by the subscription's own cycle, so each one keeps its own schedule.
-function nextPay(s){const st=parseD(s.due);if(!st)return null;const t=today();if(st>=t)return st;
- const per=s.cycle==='week'?7:s.cycle==='year'?365.25:30.44;let k=Math.max(0,Math.floor((t-st)/864e5/per)-1),d=addCycle(st,s.cycle,k);
- while(d<t){k++;d=addCycle(st,s.cycle,k)}return d}
+// s.due is the next payment date. Pressing Paid moves it on by one billing cycle.
+// If the date passes without Paid, it is "missed" and the user sets the next date by hand.
+const nextPay=s=>parseD(s.due);
 const days=d=>Math.round((d-today())/864e5);
+const missed=d=>!!d&&days(d)<0;
+const PAY_WINDOW=7; // the Paid button shows from a week before the date until the end of that day
+const payable=d=>!!d&&days(d)>=0&&days(d)<=PAY_WINDOW;
+const CHECK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
 const shortD=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric',...(d.getFullYear()!==today().getFullYear()?{year:'numeric'}:{})});
-function rel(d){if(!d)return'';const n=days(d);if(n===0)return'Today';if(n===1)return'Tomorrow';if(n<7)return'In '+n+' days';return shortD(d)}
+function rel(d){if(!d)return'';const n=days(d);if(n<0)return'Missed';if(n===0)return'Today';if(n===1)return'Tomorrow';if(n<7)return'In '+n+' days';return shortD(d)}
 function dueLabel(d){const n=days(d);if(n===0)return'Due today';if(n===1)return'Due tomorrow';if(n<7)return'Due in '+n+' days';return'Due '+shortD(d)}
 const ord=n=>n+(n%100>10&&n%100<14?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
 function everyText(a,c){if(c==='week')return'Every '+a.toLocaleDateString(undefined,{weekday:'long'});
@@ -813,8 +828,9 @@ function render(){
  $('moLbl').textContent=mixed?'Monthly ≈':'Monthly';tweenMo(mo);
  $('yr').textContent=(mixed?'≈ ':'')+fmt(mo*12,H);
  $('fxNote').hidden=!mixed;
- const up=all.map(s=>({s,d:nextPay(s)})).filter(x=>x.d).sort((a,b)=>a.d-b.d)[0];
- $('nxt').textContent=up?up.s.name:'—';$('nxtW').textContent=up?rel(up.d)+' · '+fmt(up.s.price,up.s.currency):(list.length?'Add payment dates':'');
+ const up=all.map(s=>({s,d:nextPay(s)})).filter(x=>x.d&&!missed(x.d)).sort((a,b)=>a.d-b.d)[0];
+ const nMiss=all.filter(s=>missed(nextPay(s))).length;
+ $('nxt').textContent=up?up.s.name:'—';$('nxtW').textContent=up?rel(up.d)+' · '+fmt(up.s.price,up.s.currency):nMiss?'Set your missed dates':(list.length?'Add payment dates':'');
  const byCost=[...all].sort((a,b)=>moHome(b)-moHome(a));
  $('bar').innerHTML=byCost.map(s=>`<i style="flex-grow:${moHome(s).toFixed(4)};background:${safeColor(s.color)}" title="${esc(s.name)}"></i>`).join('');
  $('legend').innerHTML=byCost.map(s=>`<span style="--c:${safeColor(s.color)}">${esc(s.name)} ${mo?Math.round(moHome(s)/mo*100):0}%</span>`).join('');
@@ -828,11 +844,12 @@ function render(){
   else{top=fmt(s.price,c)+'/'+CY[s.cycle];bot=s.cycle==='year'?fmt(perMonth(s),c)+'/mo':fmt(perYear(s),c)+'/yr'}
   if(c!==H)bot='≈ '+fmt(conv(view==='year'||s.cycle!=='year'?perYear(s):perMonth(s),c,H),H)+(view==='year'||s.cycle!=='year'?'/yr':'/mo');
   const yv=view==='year'?perMonth(s):perYear(s),yCell=c!==H?'≈ '+fmt(conv(yv,c,H),H):fmt(yv,c);
-  const col=safeColor(s.color),soon=d&&days(d)<=3?' soon':'';
-  const dueM=d?`<span class="nx${soon}">${esc(dueLabel(d))}</span><span class="nx"> · </span>`:`<span class="nx nodate">Add payment date</span><span class="nx"> · </span>`;
+  const col=safeColor(s.color),miss=missed(d),soon=miss?' miss':d&&days(d)<=3?' soon':'';
+  const pill=payable(d)?`<span class="paid" role="button" tabindex="0" data-paid="${esc(s.id)}" aria-label="Mark ${esc(s.name)} as paid">${CHECK}Paid</span>`:'';
+  const dueM=miss?`<span class="nx miss">Missed: set date</span><span class="nx"> · </span>`:d?`<span class="nx${soon}">${esc(dueLabel(d))}</span><span class="nx"> · </span>`:`<span class="nx nodate">Add payment date</span><span class="nx"> · </span>`;
   return `<button class="row${s.id===newId?' new':''}" data-id="${esc(s.id)}"><span class="ico" style="background:${col};color:${inkOn(col)}">${esc((s.name||'?').trim().charAt(0).toUpperCase())}</span>
-  <span class="mid"><div class="nm">${esc(s.name)}</div><div class="mt">${dueM}${esc(s.cat)}</div></span>
-  <span class="c-cyc">${CYL[s.cycle]}</span><span class="c-next${soon}${d?'':' nodate'}">${d?esc(rel(d)):'Add date'}</span>
+  <span class="mid"><div class="nm">${esc(s.name)}</div><div class="mt">${dueM}${esc(s.cat)}</div>${pill?`<div class="pl">${pill}</div>`:''}</span>
+  <span class="c-cyc">${CYL[s.cycle]}</span><span class="c-next${soon}${d?'':' nodate'}"><span class="t">${d?esc(rel(d)):'Add date'}</span>${pill}</span>
   <span class="amt"><b>${esc(top)}</b><div class="mt">${esc(bot)}</div></span><span class="c-yr">${esc(yCell)}</span>${chev}</button>`}).join('')
   ||`<div class="empty"><b>No subscriptions</b>Tap + to add one</div>`;
  newId=null;
@@ -855,9 +872,12 @@ function syncSheet(){
  const s={price:p,cycle:f.cycle};
  $('pAmt').textContent=p>0?fmt(perMonth(s),c)+'/mo · '+fmt(perYear(s),c)+'/yr':'—';
  $('save').disabled=!(name&&p>0&&p<100000);
- const v=$('fDue').value,a=parseD(v),nd=a&&nextPay({due:v,cycle:f.cycle});
+ const v=$('fDue').value,a=parseD(v);
  $('fDue').classList.toggle('empty',!v);
- $('fDueHint').innerHTML=nd?esc(everyText(a,f.cycle))+' · <b>'+esc(nextText(nd))+'</b>':'Pick the date this subscription next charges you.';
+ $('fDueHint').innerHTML=missed(a)?'<span class="miss">This date has passed.</span> Pick the date it next charges you.':a?esc(everyText(a,f.cycle))+' · <b>'+esc(nextText(a))+'</b>':'Pick the date this subscription next charges you.';
+ // Paid (editing only): moves the date on by one cycle and saves. Not offered once the date is missed.
+ $('fPaid').hidden=!(edit&&a&&!missed(a));
+ if(a&&!missed(a))$('fPaidT').textContent='Mark as paid · next on '+shortD(addCycle(a,f.cycle,1));
 }
 const defaultDue=c=>iso(addCycle(today(),c,1));
 function openSheet(s){
@@ -875,13 +895,15 @@ $('fDue').oninput=$('fDue').onchange=()=>{f.touched=true;syncSheet()};
 $('fDue').addEventListener('click',()=>{if(!mqTouch.matches)try{$('fDue').showPicker()}catch(e){}});
 $('fColor').onclick=e=>{const b=e.target.closest('button');if(b){f.color=b.dataset.c;syncSheet()}};
 $('fName').oninput=$('fPrice').oninput=$('fCur').onchange=syncSheet;
+$('fPaid').onclick=()=>{const a=parseD($('fDue').value);if(!edit||!a||missed(a)||$('save').disabled)return;
+ const was=edit;$('fDue').value=iso(addCycle(a,f.cycle,1));paidNext={was};$('sheet').requestSubmit()};
+let paidNext=null;
 $('sheet').onsubmit=e=>{e.preventDefault();if($('save').disabled)return;
- let due=parseD($('fDue').value)?$('fDue').value:'';
- // Unchanged date and cycle: keep the stored date, so a 31st-of-month bill stays on the 31st.
- if(edit?.due&&edit.cycle===f.cycle){const was=nextPay(edit);if(was&&iso(was)===due)due=edit.due}
+ const due=parseD($('fDue').value)?$('fDue').value:'';
  const item={id:edit?.id||'tmp'+Date.now().toString(36),name:$('fName').value.trim().slice(0,40),price:Math.round(parseFloat($('fPrice').value.replace(',','.'))*100)/100,
   currency:safeCur($('fCur').value),cycle:f.cycle,color:f.color,cat:$('fCat').value,due};
- close('scrim');setTimeout(()=>upsert(item),reduce?0:180)};
+ const pn=paidNext;paidNext=null;
+ close('scrim');setTimeout(async()=>{await upsert(item);if(pn&&items.some(x=>x.id===item.id))paidToast(item,pn.was)},reduce?0:180)};
 $('cancel').onclick=()=>close('scrim');
 $('del').onclick=()=>{const id=edit.id;close('scrim');setTimeout(()=>remove(id),reduce?0:180)};
 
@@ -930,7 +952,12 @@ $('acWipe').onclick=async()=>{
 for(const id of ['scrim','acScrim'])$(id).onclick=e=>{if(e.target===$(id))close(id)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['scrim','acScrim'])if($(id).classList.contains('on'))close(id)});
 $('addBtn').onclick=()=>openSheet(null);
-$('list').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const s=items.find(x=>x.id===r.dataset.id);if(s)openSheet(s)};
+function paidToast(now,was){toast(now.name+' paid · next on '+shortD(parseD(now.due)),'Undo',()=>upsert(was))}
+async function markPaid(id){const s=items.find(x=>x.id===id),d=s&&nextPay(s);if(!d||missed(d))return;
+ const now={...s,due:iso(addCycle(d,s.cycle,1))};await upsert(now);if(items.some(x=>x.id===id&&x.due===now.due))paidToast(now,s)}
+$('list').addEventListener('keydown',e=>{const p=e.target.closest('[data-paid]');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();markPaid(p.dataset.paid)}});
+$('list').onclick=e=>{const p=e.target.closest('[data-paid]');if(p){e.preventDefault();markPaid(p.dataset.paid);return}
+ const r=e.target.closest('.row');if(!r)return;const s=items.find(x=>x.id===r.dataset.id);if(s)openSheet(s)};
 /* category page: placement, iOS-style push and swipe back */
 const mqWide=matchMedia('(min-width:1200px)');
 function placeCats(){const c=document.querySelector('.cats');if(mqWide.matches){$('cols').appendChild(c);if($('catPage').classList.contains('on'))closeCats(true)}else $('cpBody').appendChild(c)}
