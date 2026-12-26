@@ -47,6 +47,24 @@ async function sync(api: Stripe, customerId: string) {
   if (error) throw error
 }
 
+/**
+ * A payment refunded in full ends the plan it paid for, so the customer is not charged
+ * again next period and does not keep Pro for money they got back. Stripe leaves the plan
+ * running after a refund unless told otherwise. Part refunds change nothing.
+ */
+async function endRefundedPlan(api: Stripe, customerId: string, charge: Stripe.Charge) {
+  if (!charge.refunded) return
+  const subs = await api.subscriptions.list({ customer: customerId, status: 'all', limit: 20 })
+  for (const sub of subs.data) {
+    if (!KEEPS_PRO.includes(sub.status)) continue
+    const item = sub.items.data[0]
+    const start = (item as unknown as { current_period_start?: number })?.current_period_start
+      ?? (sub as unknown as { current_period_start?: number }).current_period_start
+    // Only the payment for the period the plan is in now ends it, not an older one.
+    if (start && charge.created >= start - 86400) await api.subscriptions.cancel(sub.id)
+  }
+}
+
 const customerOf = (o: { customer?: string | { id: string } | null }) =>
   typeof o.customer === 'string' ? o.customer : o.customer?.id ?? null
 
@@ -68,6 +86,7 @@ Deno.serve(async (req) => {
     if (seen) return seen.code === '23505' ? new Response('seen') : new Response('store', { status: 500 })
 
     let customer: string | null = null
+    let refunded: Stripe.Charge | null = null
     switch (event.type) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':
@@ -76,9 +95,13 @@ Deno.serve(async (req) => {
       case 'customer.subscription.deleted':
       case 'invoice.paid':
       case 'invoice.payment_failed':
-      case 'charge.refunded':
         customer = customerOf(event.data.object as { customer?: string | { id: string } | null })
         break
+      case 'charge.refunded': {
+        refunded = event.data.object as Stripe.Charge
+        customer = customerOf(refunded)
+        break
+      }
       case 'charge.dispute.created': {
         // A dispute names the charge, and the charge names the customer.
         const dispute = event.data.object as Stripe.Dispute
@@ -97,6 +120,11 @@ Deno.serve(async (req) => {
     }
     // Whatever happened, read the customer's plans afresh from Stripe and match them.
     try {
+      if (customer && refunded) {
+        // Only for customers this website knows.
+        const { data: known } = await db.from('stripe_customers').select('user_id').eq('customer_id', customer).maybeSingle()
+        if (known) await endRefundedPlan(api, customer, refunded)
+      }
       if (customer) await sync(api, customer)
     } catch (e) {
       // Forget the event so that Stripe's retry is processed instead of skipped.
