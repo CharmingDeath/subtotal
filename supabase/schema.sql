@@ -31,6 +31,10 @@ create index if not exists subscriptions_user_id_idx on public.subscriptions (us
 -- so a bill on the 31st goes back to the 31st after a shorter month.
 alter table public.subscriptions add column if not exists pay_day smallint check (pay_day between 1 and 31);
 
+-- Custom billing period (added 2026-12-26): how many weeks, months or years pass between
+-- payments. 1 is the plain weekly, monthly or yearly cycle; 3 with cycle 'month' is every 3 months.
+alter table public.subscriptions add column if not exists cycle_count smallint not null default 1 check (cycle_count between 1 and 99);
+
 -- Row level security: owner-only access.
 alter table public.profiles enable row level security;
 alter table public.subscriptions enable row level security;

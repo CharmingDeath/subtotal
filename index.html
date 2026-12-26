@@ -71,6 +71,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .seg button{position:relative;border:0;background:none;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;min-height:32px;color:var(--sub)}
 .seg button:active{transform:none;opacity:.6}
 .seg button[aria-pressed=true]{color:var(--ink)}
+.seg4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg4::before{width:calc((100% - 4px)/4)}
+.seg4 button{padding:0 6px}
 #sort{width:216px}
 .note{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--sep)}
 .row{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;text-align:left;padding:16px 20px;min-height:72px;position:relative}
@@ -170,7 +173,14 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:none;border
 .grp{margin-bottom:24px}
 .grp .seg button{font-size:14px;min-height:38px}
 /* billing: each subscription keeps its own next payment date */
-.grp .seg+.card{margin-top:10px}
+.grp .seg+.card,.grp .card+.card,.grp .hint+.card{margin-top:10px}
+/* custom period: "Every 3 months". A number you can type or step, then weeks, months or years */
+.stp{flex:none;display:flex;background:var(--fill);border-radius:10px;overflow:hidden}
+.stp button{border:0;background:none;width:46px;min-height:34px;font-size:20px;line-height:1;color:var(--ink)}
+.stp button+button{box-shadow:-1px 0 0 var(--sep)}
+.stp button:disabled{opacity:.3}
+#fCount{font-weight:600;font-variant-numeric:tabular-nums}
+.fld .seg{flex:1;margin:8px -6px}
 .fld label.wide{width:auto;white-space:nowrap}
 .fld input[type=date]{-webkit-appearance:none;appearance:none;min-height:52px;cursor:pointer;color:var(--ink);font-variant-numeric:tabular-nums}
 .fld input[type=date].empty{color:var(--sub)}
@@ -379,6 +389,16 @@ body.pushed{overflow:hidden}
  .cols .thead,.cols .row{grid-template-columns:36px minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) 7px}
  .cols .c-cyc,.cols .thead span:nth-child(3){display:none}
 }
+/* Laptop widths: the list is too narrow for a separate "Per year" column (prices ran into it),
+   so the yearly figure sits under the price as it does on phones, and price and billing get the room. */
+@media(min-width:1024px) and (max-width:1599px){
+ .thead,.row{grid-template-columns:36px minmax(0,1.9fr) minmax(0,1.7fr) minmax(0,1.1fr) minmax(0,1.6fr) 7px}
+ .c-yr,.thead span:nth-child(6){display:none}
+ .amt .mt{display:block}
+}
+@media(min-width:1200px) and (max-width:1599px){
+ .cols .thead,.cols .row{grid-template-columns:36px minmax(0,1.7fr) minmax(0,1.4fr) minmax(0,1.9fr) 7px}
+}
 /* help: quiet FAQ link in the corner of the sign-in screens, ghost help icon once signed in (email lives only on faq.html) */
 .auth{position:relative}
 .contact{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--sub);text-decoration:none;min-height:36px;padding:0 2px;transition:color .2s}
@@ -563,7 +583,12 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
       <div class="fld"><label for="fCat">Category</label><select id="fCat"><option>Entertainment</option><option>Music</option><option>Cloud &amp; storage</option><option>Productivity</option><option>Fitness</option><option>News &amp; reading</option><option>Shopping</option><option>Utilities</option><option>Other</option></select></div>
     </div>
     <div class="grp">
-      <div class="seg" id="fCycle" role="group" aria-label="Billing cycle"><button type="button" data-c="week">Weekly</button><button type="button" data-c="month">Monthly</button><button type="button" data-c="year">Yearly</button></div>
+      <div class="seg seg4" id="fCycle" role="group" aria-label="Billing cycle"><button type="button" data-c="week">Weekly</button><button type="button" data-c="month">Monthly</button><button type="button" data-c="year">Yearly</button><button type="button" data-c="custom">Custom</button></div>
+      <div class="card" id="fCustom" hidden>
+        <div class="fld"><label for="fCount">Every</label><input id="fCount" inputmode="numeric" maxlength="2" autocomplete="off" aria-describedby="fCustomHint"><div class="stp"><button type="button" id="fLess" aria-label="One fewer">&minus;</button><button type="button" id="fMore" aria-label="One more">+</button></div></div>
+        <div class="fld"><div class="seg" id="fUnit" role="group" aria-label="Period"><button type="button" data-c="week">Weeks</button><button type="button" data-c="month">Months</button><button type="button" data-c="year">Years</button></div></div>
+      </div>
+      <p class="hint" id="fCustomHint" aria-live="polite" hidden></p>
       <div class="card"><div class="fld"><label for="fDue" class="wide">Next payment</label><input id="fDue" type="date" min="2000-01-01" max="2099-12-31" aria-describedby="fDueHint"></div></div>
       <p class="hint" id="fDueHint" aria-live="polite"></p>
       <button type="button" class="plain" id="fPaid" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><span id="fPaidT">Paid</span></button>
@@ -620,11 +645,16 @@ const safeCur=c=>CURRENCIES.includes(c)?c:'GBP';
 const inkOn=c=>{const n=parseInt(safeColor(c).slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))>150?'#1a1a1a':'#fff'};
 const fmt=(n,c)=>{c=safeCur(c);try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:['JPY','KRW'].includes(c)?0:2}).format(n)}catch(e){return c+' '+(+n).toFixed(2)}};
 const conv=(n,from,to)=>n/(RATES[from]||1)*(RATES[to]||1);
-const perMonth=s=>s.cycle==='week'?s.price*52/12:s.cycle==='year'?s.price/12:s.price;
-const perYear=s=>s.cycle==='week'?s.price*52:s.cycle==='year'?s.price:s.price*12;
+// A custom period bills every s.count weeks, months or years (1 to 99; 1 is the plain cycle).
+// The price is spread evenly: 30 every 3 months counts as 10 a month.
+const cnt=s=>Math.min(99,Math.max(1,Math.round(+s.count)||1));
+const perMonth=s=>(s.cycle==='week'?s.price*52/12:s.cycle==='year'?s.price/12:s.price)/cnt(s);
+const perYear=s=>(s.cycle==='week'?s.price*52:s.cycle==='year'?s.price:s.price*12)/cnt(s);
 const home=()=>safeCur(profile.currency);
 const moHome=s=>conv(perMonth(s),s.currency,home());
-const CY={week:'wk',month:'mo',year:'yr'},CYL={week:'Weekly',month:'Monthly',year:'Yearly'};
+const CY={week:'wk',month:'mo',year:'yr'},CYL={week:'Weekly',month:'Monthly',year:'Yearly'},UNIT={week:'weeks',month:'months',year:'years'};
+const perText=s=>cnt(s)>1?cnt(s)+' '+CY[s.cycle]:CY[s.cycle];   // "mo", or "3 mo"
+const cycText=(c,n)=>n>1?'Every '+n+' '+UNIT[c]:CYL[c];          // "Monthly", or "Every 3 months"
 const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 const parseD=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
 function addCycle(d0,c,k){const d=new Date(d0);if(c==='week'){d.setDate(d.getDate()+7*k);return d}
@@ -636,8 +666,8 @@ const monthLen=d=>new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
 // on the 31st that moves to 28 Feb goes back to 31 Mar. It only counts while it matches the
 // date (or the date is that month's last day), so a hand-picked new date always wins.
 const effDay=(pd,d)=>pd&&(d.getDate()===pd||(d.getDate()===monthLen(d)&&pd>monthLen(d)))?pd:d.getDate();
-function nextDue(d,c,pd){if(c==='week')return addDays(d,7);
- const x=new Date(d.getFullYear(),d.getMonth()+(c==='year'?12:1),1);x.setDate(Math.min(effDay(pd,d),monthLen(x)));return x}
+function nextDue(d,c,pd,n=1){if(c==='week')return addDays(d,7*n);
+ const x=new Date(d.getFullYear(),d.getMonth()+(c==='year'?12:1)*n,1);x.setDate(Math.min(effDay(pd,d),monthLen(x)));return x}
 // s.due is the next payment date. Pressing Paid moves it on by one billing cycle.
 // If the date passes without Paid, it is "missed" and the user sets the next date by hand.
 const nextPay=s=>parseD(s.due);
@@ -650,10 +680,11 @@ const shortD=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric',...(
 function rel(d){if(!d)return'';const n=days(d);if(n<0)return'Missed';if(n===0)return'Today';if(n===1)return'Tomorrow';if(n<7)return'In '+n+' days';return shortD(d)}
 function dueLabel(d){const n=days(d);if(n===0)return'Due today';if(n===1)return'Due tomorrow';if(n<7)return'Due in '+n+' days';return'Due '+shortD(d)}
 const ord=n=>n+(n%100>10&&n%100<14?'th':({1:'st',2:'nd',3:'rd'})[n%10]||'th');
-function everyText(a,c,pd){if(c==='week')return'Every '+a.toLocaleDateString(undefined,{weekday:'long'});
+function everyText(a,c,pd,n=1){const lead=n>1?'Every '+n+' '+UNIT[c]:'';
+ if(c==='week'){const w=a.toLocaleDateString(undefined,{weekday:'long'});return lead?lead+' on '+w:'Every '+w}
  const day=effDay(pd,a);
- if(c==='year')return'Every year on '+(day===a.getDate()?a.toLocaleDateString(undefined,{month:'long',day:'numeric'}):a.toLocaleDateString(undefined,{month:'long'})+' '+day);
- return'Every month on the '+ord(day)+(day>28?' or last day':'')}
+ if(c==='year')return(lead||'Every year')+' on '+(day===a.getDate()?a.toLocaleDateString(undefined,{month:'long',day:'numeric'}):a.toLocaleDateString(undefined,{month:'long'})+' '+day);
+ return(lead||'Every month')+' on the '+ord(day)+(day>28?' or last day':'')}
 function nextText(d){const n=days(d);if(n===0)return'due today';if(n===1)return'due tomorrow';if(n<14)return'next in '+n+' days';return'next on '+shortD(d)}
 const setSeg=(el,i)=>el.style.setProperty('--i',Math.max(0,i));
 const curName=c=>{try{return new Intl.DisplayNames(undefined,{type:'currency'}).of(c)}catch(e){return c}};
@@ -701,8 +732,8 @@ const authStore={
 /* ---------- data layer ---------- */
 // The database column is still start_date, so no migration is needed: it now holds each
 // subscription's next payment date (older rows with a real start date still work).
-const fromRow=r=>({id:r.id,name:r.name,price:+r.price,currency:safeCur(r.currency),cycle:r.cycle,cat:r.category,color:safeColor(r.color),due:r.start_date||'',payDay:r.pay_day||null});
-const toRow=s=>({name:s.name,price:s.price,currency:s.currency,cycle:s.cycle,category:s.cat,color:s.color,start_date:s.due||null,pay_day:s.payDay||null});
+const fromRow=r=>({id:r.id,name:r.name,price:+r.price,currency:safeCur(r.currency),cycle:r.cycle,count:cnt({count:r.cycle_count}),cat:r.category,color:safeColor(r.color),due:r.start_date||'',payDay:r.pay_day||null});
+const toRow=s=>({name:s.name,price:s.price,currency:s.currency,cycle:s.cycle,cycle_count:cnt(s),category:s.cat,color:s.color,start_date:s.due||null,pay_day:s.payDay||null});
 /* ---------- device accounts: used until Supabase is connected ----------
    Each account lives in this browser only: password stored as a salted PBKDF2 hash,
    subscriptions kept under that account's own id, so accounts never see each other's data. */
@@ -849,7 +880,7 @@ function render(){
  $('list').innerHTML=sorted.map(s=>{const d=nextPay(s),c=s.currency;let top,bot;
   if(view==='month'){top=fmt(perMonth(s),c)+'/mo';bot=fmt(perYear(s),c)+'/yr'}
   else if(view==='year'){top=fmt(perYear(s),c)+'/yr';bot=fmt(perMonth(s),c)+'/mo'}
-  else{top=fmt(s.price,c)+'/'+CY[s.cycle];bot=s.cycle==='year'?fmt(perMonth(s),c)+'/mo':fmt(perYear(s),c)+'/yr'}
+  else{top=fmt(s.price,c)+'/'+perText(s);bot=s.cycle==='year'?fmt(perMonth(s),c)+'/mo':fmt(perYear(s),c)+'/yr'}
   if(c!==H)bot='≈ '+fmt(conv(view==='year'||s.cycle!=='year'?perYear(s):perMonth(s),c,H),H)+(view==='year'||s.cycle!=='year'?'/yr':'/mo');
   const yv=view==='year'?perMonth(s):perYear(s),yCell=c!==H?'≈ '+fmt(conv(yv,c,H),H):fmt(yv,c);
   const col=safeColor(s.color),miss=missed(d),soon=miss?' miss':d&&days(d)<=3?' soon':'';
@@ -857,7 +888,7 @@ function render(){
   const dueM=miss?`<span class="nx miss">Missed: set date</span><span class="nx"> · </span>`:d?`<span class="nx${soon}">${esc(dueLabel(d))}</span><span class="nx"> · </span>`:`<span class="nx nodate">Add payment date</span><span class="nx"> · </span>`;
   return `<button class="row${s.id===newId?' new':''}" data-id="${esc(s.id)}"><span class="ico" style="background:${col};color:${inkOn(col)}">${esc((s.name||'?').trim().charAt(0).toUpperCase())}</span>
   <span class="mid"><div class="nm">${esc(s.name)}</div><div class="mt">${dueM}${esc(s.cat)}</div>${pill?`<div class="pl">${pill}</div>`:''}</span>
-  <span class="c-cyc">${CYL[s.cycle]}</span><span class="c-next${soon}${d?'':' nodate'}"><span class="t">${d?esc(rel(d)):'Add date'}</span>${pill}</span>
+  <span class="c-cyc">${esc(cycText(s.cycle,cnt(s)))}</span><span class="c-next${soon}${d?'':' nodate'}"><span class="t">${d?esc(rel(d)):'Add date'}</span>${pill}</span>
   <span class="amt"><b>${esc(top)}</b><div class="mt">${esc(bot)}</div></span><span class="c-yr">${esc(yCell)}</span>${chev}</button>`}).join('')
   ||`<div class="empty"><b>No subscriptions</b>Tap + to add one</div>`;
  newId=null;
@@ -871,35 +902,50 @@ function render(){
 let edit=null,f={};
 $('fColor').innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="--c:${c}" aria-label="Colour ${c}"></button>`).join('');
 function syncSheet(){
- for(const b of $('fCycle').children)b.setAttribute('aria-pressed',b.dataset.c===f.cycle);
- setSeg($('fCycle'),['week','month','year'].indexOf(f.cycle));
+ const tab=f.custom?'custom':f.cycle;
+ for(const b of $('fCycle').children)b.setAttribute('aria-pressed',b.dataset.c===tab);
+ setSeg($('fCycle'),['week','month','year','custom'].indexOf(tab));
+ $('fCustom').hidden=$('fCustomHint').hidden=!f.custom;
+ for(const b of $('fUnit').children)b.setAttribute('aria-pressed',b.dataset.c===f.cycle);
+ setSeg($('fUnit'),['week','month','year'].indexOf(f.cycle));
+ $('fLess').disabled=f.count<=2;$('fMore').disabled=f.count>=99;
+ $('fCustomHint').textContent='Billed '+cycText(f.cycle,f.count).toLowerCase()+'. Totals spread the price evenly across months.';
  for(const b of $('fColor').children)b.setAttribute('aria-pressed',b.dataset.c===f.color);
  const name=$('fName').value.trim(),p=parseFloat($('fPrice').value.replace(',','.')),c=$('fCur').value;
  $('pIco').style.background=f.color;$('pIco').style.color=inkOn(f.color);$('pIco').textContent=(name||'?').charAt(0).toUpperCase();
  $('pName').textContent=name||'Name';
- const s={price:p,cycle:f.cycle};
+ const s={price:p,cycle:f.cycle,count:fN()};
  $('pAmt').textContent=p>0?fmt(perMonth(s),c)+'/mo · '+fmt(perYear(s),c)+'/yr':'—';
  $('save').disabled=!(name&&p>0&&p<100000);
  const v=$('fDue').value,a=parseD(v);
  $('fDue').classList.toggle('empty',!v);
  const pd=sheetDay(a);
- $('fDueHint').innerHTML=missed(a)?'<span class="miss">This date has passed.</span> Pick the date it next charges you.':a?esc(everyText(a,f.cycle,pd))+' · <b>'+esc(nextText(a))+'</b>':'Pick the date this subscription next charges you.';
+ $('fDueHint').innerHTML=missed(a)?'<span class="miss">This date has passed.</span> Pick the date it next charges you.':a?esc(everyText(a,f.cycle,pd,fN()))+' · <b>'+esc(nextText(a))+'</b>':'Pick the date this subscription next charges you.';
  // Paid (editing only): moves the date on by one cycle and saves. Not offered once the date is missed.
  $('fPaid').hidden=!(edit&&a&&!missed(a));
- if(a&&!missed(a))$('fPaidT').textContent='Mark as paid · next on '+shortD(nextDue(a,f.cycle,pd));
+ if(a&&!missed(a))$('fPaidT').textContent='Mark as paid · next on '+shortD(nextDue(a,f.cycle,pd,fN()));
 }
-const defaultDue=c=>iso(addCycle(today(),c,1));
+const fN=()=>f.custom?f.count:1; // how many weeks, months or years the sheet is set to
+const defaultDue=()=>iso(addCycle(today(),f.cycle,fN()));
 function openSheet(s){
  edit=s||null;
- f={cycle:s?.cycle||'month',color:safeColor(s?.color||COLORS[items.length%10]),touched:!!s};
+ f={cycle:s?.cycle||'month',count:Math.max(2,s?cnt(s):2),custom:!!s&&cnt(s)>1,color:safeColor(s?.color||COLORS[items.length%10]),touched:!!s};
  const nd=s?nextPay(s):null;
  $('fName').value=s?.name||'';$('fPrice').value=s?String(s.price):'';$('fCur').value=s?.currency||home();$('fCat').value=s?.cat||'Entertainment';
  // New: suggest one cycle from today until the date is changed. Edit: show this one's own next payment.
- $('fDue').value=s?(nd?iso(nd):''):defaultDue(f.cycle);
+ $('fDue').value=s?(nd?iso(nd):''):defaultDue();$('fCount').value=f.count;
  $('shT').textContent=edit?'Edit':'New Subscription';$('save').textContent=edit?'Done':'Add';$('del').hidden=!edit;
  syncSheet();$('sheet').scrollTop=0;$('scrim').classList.add('on');if(!mqTouch.matches)setTimeout(()=>$('fName').focus({preventScroll:true}),reduce?0:350)}
 const close=id=>{$(id).classList.remove('on');document.activeElement?.blur?.()};
-$('fCycle').onclick=e=>{const b=e.target.closest('button');if(b){f.cycle=b.dataset.c;if(!f.touched)$('fDue').value=defaultDue(f.cycle);syncSheet()}};
+const period=()=>{if(!f.touched)$('fDue').value=defaultDue();syncSheet()};
+$('fCycle').onclick=e=>{const b=e.target.closest('button');if(!b)return;f.custom=b.dataset.c==='custom';if(!f.custom)f.cycle=b.dataset.c;period()};
+$('fUnit').onclick=e=>{const b=e.target.closest('button');if(b){f.cycle=b.dataset.c;period()}};
+const setCount=n=>{f.count=Math.min(99,Math.max(2,n));$('fCount').value=f.count;period()};
+$('fLess').onclick=()=>setCount(f.count-1);$('fMore').onclick=()=>setCount(f.count+1);
+// Typing: keep digits only and use the number as it is typed; tidy the box when they leave it.
+$('fCount').oninput=()=>{const v=$('fCount').value.replace(/\D/g,'').slice(0,2);$('fCount').value=v;f.count=Math.min(99,Math.max(2,+v||2));period()};
+$('fCount').onchange=$('fCount').onblur=()=>{$('fCount').value=f.count};
+$('fCount').onfocus=()=>$('fCount').select();
 $('fDue').oninput=$('fDue').onchange=()=>{f.touched=true;syncSheet()};
 $('fDue').addEventListener('click',()=>{if(!mqTouch.matches)try{$('fDue').showPicker()}catch(e){}});
 $('fColor').onclick=e=>{const b=e.target.closest('button');if(b){f.color=b.dataset.c;syncSheet()}};
@@ -907,13 +953,13 @@ $('fName').oninput=$('fPrice').oninput=$('fCur').onchange=syncSheet;
 // The billing day shown in the sheet: the stored one while the date is still the stored date.
 function sheetDay(a){if(!a||f.cycle==='week')return null;return edit&&edit.due===iso(a)&&edit.cycle===f.cycle?effDay(edit.payDay,a):a.getDate()}
 $('fPaid').onclick=()=>{const a=parseD($('fDue').value);if(!edit||!a||missed(a)||$('save').disabled)return;
- const pd=sheetDay(a);$('fDue').value=iso(nextDue(a,f.cycle,pd));paidNext={was:edit,pd};$('sheet').requestSubmit()};
+ const pd=sheetDay(a);$('fDue').value=iso(nextDue(a,f.cycle,pd,fN()));paidNext={was:edit,pd};$('sheet').requestSubmit()};
 let paidNext=null;
 $('sheet').onsubmit=e=>{e.preventDefault();if($('save').disabled)return;
  const due=parseD($('fDue').value)?$('fDue').value:'',pn=paidNext;paidNext=null;
  const payDay=!due||f.cycle==='week'?null:pn?pn.pd:sheetDay(parseD(due));
  const item={id:edit?.id||'tmp'+Date.now().toString(36),name:$('fName').value.trim().slice(0,40),price:Math.round(parseFloat($('fPrice').value.replace(',','.'))*100)/100,
-  currency:safeCur($('fCur').value),cycle:f.cycle,color:f.color,cat:$('fCat').value,due,payDay};
+  currency:safeCur($('fCur').value),cycle:f.cycle,count:fN(),color:f.color,cat:$('fCat').value,due,payDay};
  close('scrim');setTimeout(async()=>{await upsert(item);if(pn&&items.some(x=>x.id===item.id))paidToast(item,pn.was)},reduce?0:180)};
 $('cancel').onclick=()=>close('scrim');
 $('del').onclick=()=>{const id=edit.id;close('scrim');setTimeout(()=>remove(id),reduce?0:180)};
@@ -965,7 +1011,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['sc
 $('addBtn').onclick=()=>openSheet(null);
 function paidToast(now,was){toast(now.name+' paid · next on '+shortD(parseD(now.due)),'Undo',()=>upsert(was))}
 async function markPaid(id){const s=items.find(x=>x.id===id),d=s&&nextPay(s);if(!d||missed(d))return;
- const pd=s.cycle==='week'?null:effDay(s.payDay,d),now={...s,due:iso(nextDue(d,s.cycle,pd)),payDay:pd};await upsert(now);if(items.some(x=>x.id===id&&x.due===now.due))paidToast(now,s)}
+ const pd=s.cycle==='week'?null:effDay(s.payDay,d),now={...s,due:iso(nextDue(d,s.cycle,pd,cnt(s))),payDay:pd};await upsert(now);if(items.some(x=>x.id===id&&x.due===now.due))paidToast(now,s)}
 $('list').addEventListener('keydown',e=>{const p=e.target.closest('[data-paid]');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();markPaid(p.dataset.paid)}});
 $('list').onclick=e=>{const p=e.target.closest('[data-paid]');if(p){e.preventDefault();markPaid(p.dataset.paid);return}
  const r=e.target.closest('.row');if(!r)return;const s=items.find(x=>x.id===r.dataset.id);if(s)openSheet(s)};
