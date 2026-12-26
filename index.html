@@ -818,7 +818,8 @@ const api={
    just cannot add another (the apps do the same). Pro is a row this account can read in
    pro_grants: the payment server adds it when a plan starts and it stops counting when the plan
    ends. Prices here are shown only; the amount charged is set on the payment server. */
-const FREE_LIMIT=5,APPS_OUT=false; // APPS_OUT: set true once the iPhone, iPad and Mac apps are released
+const FREE_LIMIT=5,APPS_OUT=false, // APPS_OUT: set true once the iPhone, iPad and Mac apps are released
+ PAY_ON=false; // PAY_ON: set true once the payment server is connected; until then plans are shown but cannot be bought
 const PLANS=[{id:'yearly',title:'Yearly',price:19.99,months:12,trial:'1 month',every:'a year'},
  {id:'quarterly',title:'3 months',price:8.99,months:3,trial:'1 week',every:'every 3 months'},
  {id:'monthly',title:'Monthly',price:3.99,months:1,trial:'1 week',every:'a month'}];
@@ -831,8 +832,8 @@ async function loadPro(){
 function paintPro(){$('acPro').textContent=pro?'Subtotal Pro: Active':'Get Subtotal Pro';$('limit').hidden=canAdd()}
 function syncPro(){const p=PLANS.find(x=>x.id===plan);
  for(const b of $('proPlans').children)b.setAttribute('aria-checked',b.dataset.p===plan);
- $('proGo').disabled=false;$('proGo').textContent='Try free for '+p.trial;
- $('proTerms').textContent='Free for '+p.trial+', then '+gbp(p.price)+' '+p.every+'. Cancel any time.'}
+ $('proGo').disabled=!PAY_ON;$('proGo').textContent=PAY_ON?'Try free for '+p.trial:'Opening soon';
+ $('proTerms').textContent=PAY_ON?'Free for '+p.trial+', then '+gbp(p.price)+' '+p.every+'. Cancel any time.':'Subtotal Pro isn’t on sale yet. It will be '+gbp(p.price)+' '+p.every+', after '+p.trial+' free.'}
 function openPro(why){const mo=PLANS.find(x=>x.id==='monthly').price;
  $('proLead').textContent=pro?'You have Subtotal Pro on this account. Thank you.':why==='limit'?'You’ve reached the free plan’s '+FREE_LIMIT+' subscriptions. Pro removes the limit.':'Free tracks up to '+FREE_LIMIT+' subscriptions. Pro removes the limit.';
  $('proApps').textContent=APPS_OUT?'Included in the Subtotal apps for iPhone, iPad and Mac':'Included in the iPhone, iPad and Mac apps, which are coming soon';
@@ -841,7 +842,7 @@ function openPro(why){const mo=PLANS.find(x=>x.id==='monthly').price;
  syncPro();$('proSheet').scrollTop=0;$('proScrim').classList.add('on')}
 // The payment pages are Stripe's. A server function makes the link for the signed-in account.
 async function proLink(fn,btn,label,body){$('proErr').textContent='';
- if(local||!sb){$('proErr').textContent='Payments aren’t switched on yet.';return}
+ if(!PAY_ON||local||!sb){$('proErr').textContent='Payments aren’t switched on yet.';return}
  const was=btn.textContent;busy(btn,true,label);
  try{const {data,error}=await sb.functions.invoke(fn,{body});if(error||!/^https:\/\//.test(data?.url||''))throw error||new Error('no link');location.href=data.url}
  catch(e){$('proErr').textContent='Couldn’t open the payment page. Try again.';busy(btn,false,was)}}
@@ -1078,7 +1079,7 @@ $('acDel').onclick=async()=>{const b=$('acDel');
  delArmed=0;busy(b,true,'Deleting…');
  try{
   if(local){const all=lUsers();delete all[user.email];ls.set(LU,all);try{localStorage.removeItem(lItemsKey())}catch(e){}lSession.clear()}
-  else{if(proSource==='stripe'){const {error:stop}=await sb.functions.invoke('stripe-cancel',{body:{}});if(stop)throw stop} // end a paid plan first, so it never outlives the account
+  else{await loadPro();if(proSource==='stripe'){const {error:stop}=await sb.functions.invoke('stripe-cancel',{body:{}});if(stop)throw stop} // end a paid plan first, so it never outlives the account
    const {error}=await sb.rpc('delete_my_account');if(error)throw error;try{await sb.auth.signOut({scope:'local'})}catch(x){}}
   close('acScrim');catFilter='';closeCats(true);user=null;items=[];profile={name:'',currency:'GBP'};shownMo=0;go('vSignup');toast('Your account has been deleted')}
  catch(x){toast('Couldn’t delete your account. Try again.')}

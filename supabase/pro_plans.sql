@@ -73,7 +73,35 @@ create trigger subscriptions_free_limit
   before insert on public.subscriptions
   for each row execute function public.enforce_free_limit();
 
+-- 5. Deleting an account. The website and the apps end a website plan first (the
+-- stripe-cancel function) and then call this. As a second lock, this refuses to
+-- delete while a website plan is still running, so no version of any app can leave
+-- someone paying for an account that no longer exists.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'Not signed in';
+  end if;
+  if exists (
+    select 1 from public.stripe_customers c
+    where c.user_id = uid and c.status in ('trialing', 'active', 'past_due', 'unpaid', 'incomplete', 'paused')
+  ) then
+    raise exception 'Cancel your Subtotal Pro plan first' using errcode = 'P0001', hint = 'plan_running';
+  end if;
+  delete from auth.users where id = uid;
+end;
+$$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
 -- To undo all of the above:
+--   (and run the delete_my_account definition from supabase/schema.sql again)
 --   drop trigger if exists subscriptions_free_limit on public.subscriptions;
 --   drop function if exists public.enforce_free_limit();
 --   drop table if exists public.stripe_events;
