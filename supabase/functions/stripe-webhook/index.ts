@@ -5,6 +5,7 @@ import Stripe from 'npm:stripe@23.4.0'
 import { admin, stripe } from '../_shared/common.ts'
 
 const GRACE_DAYS = 2 // Pro lasts this long past a period's end, so a renewal has time to arrive
+const UNPAID_DAYS = 7 // after a renewal payment fails, Pro lasts this long while the card is retried
 const KEEPS_PRO = ['trialing', 'active', 'past_due'] // past_due: Stripe is still retrying the card
 const crypto = Stripe.createSubtleCryptoProvider()
 
@@ -34,7 +35,12 @@ async function sync(api: Stripe, customerId: string) {
   const end = (item as unknown as { current_period_end?: number })?.current_period_end
     ?? (live as unknown as { current_period_end?: number }).current_period_end
   if (!end) throw new Error('subscription has no period end')
-  const expires = new Date((end + GRACE_DAYS * 86400) * 1000).toISOString()
+  // Stripe starts the next period even when its payment fails. An unpaid period must not
+  // carry Pro to its end, so it gets a week from the day the payment was due instead.
+  const start = (item as unknown as { current_period_start?: number })?.current_period_start
+    ?? (live as unknown as { current_period_start?: number }).current_period_start
+  const until = live.status === 'past_due' && start ? Math.min(start + UNPAID_DAYS * 86400, end) : end + GRACE_DAYS * 86400
+  const expires = new Date(until * 1000).toISOString()
   const { error } = await db.from('pro_grants').upsert({
     user_id: row.user_id, reason: 'stripe', source: 'stripe', plan: item?.price?.lookup_key ?? null, expires_at: expires,
   })
