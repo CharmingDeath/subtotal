@@ -558,7 +558,7 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
     </section>
     <button class="catBtn" id="catBtn" aria-label="Spending by category"><svg class="miniRing" id="miniRing" viewBox="0 0 120 120"></svg><span class="cbT"><b>Spending by category</b><span id="catBtnSub">See where your money goes</span></span><svg class="cbChev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg></button>
     <p class="foot" id="fxNote" hidden>≈ Other currencies converted at approximate rates.</p>
-    <button class="acct" id="acctBtn" aria-label="Account"><span class="me" id="acctI">?</span><span class="acctT"><b id="acctName">Account</b><span id="acctEmail"></span></span></button>
+    <button class="acct" id="acctBtn" aria-label="Account"><span class="me" id="acctI">?</span><span class="acctT"><b id="acctName">Account</b></span></button>
   </aside>
 
   <main class="main">
@@ -856,14 +856,14 @@ async function proReturn(){const q=new URLSearchParams(location.search).get('pro
 async function enter(){
  setStatus('Loading');showApp();
  pro=false;proSource='';
- try{await api.load();await loadPro();setStatus(user.email||'Signed in','var(--ok)');if(!local)sb.rpc('mark_seen').then(()=>{},()=>{})}
+ try{await api.load();await loadPro();setStatus('');if(!local)sb.rpc('mark_seen').then(()=>{},()=>{})}
  catch(e){setStatus('Couldn’t load. Check your connection.','var(--red)')}
  paintMe();
  render();proReturn()}
 const OWNER='joshuadsouza069@gmail.com';
 function paintMe(){$('acStats').hidden=!(user&&!local&&String(user.email||'').toLowerCase()===OWNER);const i=((profile.name||user?.email||'?').trim().charAt(0)||'?').toUpperCase();$('meBtn').textContent=i;$('acctI').textContent=i;
- $('acctName').textContent=profile.name||'Account';$('acctEmail').textContent=user?.email||''}
-const setStatus=(t,c)=>{$('status').textContent=t;$('status').style.setProperty('--dot',c||'var(--fill)')};
+ $('acctName').textContent=profile.name||'Account'}
+const setStatus=(t,c)=>{$('status').hidden=!t;$('status').textContent=t;$('status').style.setProperty('--dot',c||'var(--fill)')};
 
 /* ---------- auth actions ---------- */
 const friendly=e=>{const m=String(e?.message||'').toLowerCase();
