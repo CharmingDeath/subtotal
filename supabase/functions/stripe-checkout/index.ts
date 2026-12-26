@@ -30,6 +30,8 @@ Deno.serve(async (req) => {
 
     const session = await api.checkout.sessions.create({
       mode: 'subscription',
+      // Stripe is the merchant of record (Managed Payments): it handles sales tax and VAT worldwide.
+      managed_payments: { enabled: true },
       customer: row.customer_id,
       client_reference_id: user.id,
       line_items: [{ price: price.id, quantity: 1 }],
