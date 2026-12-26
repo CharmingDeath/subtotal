@@ -2,3 +2,6 @@
 # checked by Stripe's signature instead; the other functions need a signed-in account.
 [functions.stripe-webhook]
 verify_jwt = false
+
+[functions.apple-notify]
+verify_jwt = false
