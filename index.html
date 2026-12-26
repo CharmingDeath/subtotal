@@ -819,7 +819,7 @@ const api={
    pro_grants: the payment server adds it when a plan starts and it stops counting when the plan
    ends. Prices here are shown only; the amount charged is set on the payment server. */
 const FREE_LIMIT=5,APPS_OUT=false, // APPS_OUT: set true once the iPhone, iPad and Mac apps are released
- PAY_ON=false; // PAY_ON: set true once the payment server is connected; until then plans are shown but cannot be bought
+ PAY_ON=new URLSearchParams(location.search).has('paytest'); // TEMPORARY, for the sandbox test only: the pay button works when the address ends ?paytest=1. Must go back to false before live Stripe keys are installed.
 const PLANS=[{id:'yearly',title:'Yearly',price:19.99,months:12,trial:'1 month',every:'a year'},
  {id:'quarterly',title:'3 months',price:8.99,months:3,trial:'1 week',every:'every 3 months'},
  {id:'monthly',title:'Monthly',price:3.99,months:1,trial:'1 week',every:'a month'}];
