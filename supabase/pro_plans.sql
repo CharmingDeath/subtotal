@@ -1,7 +1,7 @@
 -- Subtotal Pro paid on the website (Stripe), shared with the apps.
 --
--- NOT APPLIED YET. Nothing here runs until the owner says so. It is safe to run
--- more than once. To undo it, see the bottom of this file.
+-- APPLIED to the live database on 26 December 2026. It is safe to run more than
+-- once. To undo it, see the bottom of this file.
 --
 -- How it fits together: an account has Pro while it can read a row for itself in
 -- pro_grants. The apps and the website already ask exactly that question, so none
@@ -99,6 +99,12 @@ end;
 $$;
 revoke execute on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- The server functions (checkout, portal, cancel and the webhook) work as the
+-- service role, which needs to be allowed onto the tables they keep.
+grant select, insert, update, delete on public.stripe_customers to service_role;
+grant select, insert, update, delete on public.stripe_events to service_role;
+grant select, insert, update, delete on public.pro_grants to service_role;
 
 -- To undo all of the above:
 --   (and run the delete_my_account definition from supabase/schema.sql again)
