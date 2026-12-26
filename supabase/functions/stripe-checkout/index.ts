@@ -1,5 +1,5 @@
 // Starts a Subtotal Pro plan: returns the address of Stripe's payment page for the signed-in account.
-import { admin, caller, cors, json, PLANS, SITE, stripe } from '../_shared/common.ts'
+import { admin, caller, cors, json, mayBuy, PLANS, SITE, stripe } from '../_shared/common.ts'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -7,6 +7,7 @@ Deno.serve(async (req) => {
   try {
     const user = await caller(req)
     if (!user) return json({ error: 'signed_out' }, 401)
+    if (!mayBuy(user.email)) return json({ error: 'not_open' }, 403)
     const { plan } = await req.json().catch(() => ({}))
     const chosen = PLANS[plan as string]
     if (!chosen) return json({ error: 'plan' }, 400)

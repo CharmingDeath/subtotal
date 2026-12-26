@@ -38,3 +38,15 @@ export const PLANS: Record<string, { lookupKey: string; trialDays: number }> = {
   quarterly: { lookupKey: 'subtotal_pro_quarterly', trialDays: 7 },
   monthly: { lookupKey: 'subtotal_pro_monthly', trialDays: 7 },
 }
+
+/**
+ * While the server holds a Stripe test key, payment pages take test cards, so
+ * only the test accounts listed in TEST_EMAILS (comma separated, in the
+ * function's settings) may start a plan. Nobody else can get Pro with a test
+ * card. With a live key everyone may.
+ */
+export function mayBuy(email: string | undefined): boolean {
+  if (!/^(sk|rk)_test_/.test(Deno.env.get('STRIPE_SECRET_KEY') ?? '')) return true
+  const testers = (Deno.env.get('TEST_EMAILS') ?? '').toLowerCase().split(',').map((e) => e.trim()).filter(Boolean)
+  return testers.includes((email ?? '').toLowerCase())
+}
