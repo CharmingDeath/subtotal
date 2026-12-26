@@ -1,9 +1,9 @@
 -- Subtotal Pro bought in the iPhone, iPad and Mac apps, shared with the website.
 --
--- NOT APPLIED YET, and the two functions that use it (apple-sync, apple-notify) are not
--- deployed. They wait for the Paid Applications Agreement and the App Store products, so
--- the whole path can be tried with a real App Store test purchase first. Safe to run more
--- than once.
+-- Applied to the database on 26 December 2026, and the two functions that use it
+-- (apple-sync, apple-notify) are deployed. Apple's notices are pointed at apple-notify for
+-- both production and sandbox. Not yet tried with a real App Store test purchase: that
+-- waits for the Paid Apps Agreement to become active. Safe to run more than once.
 --
 -- How it fits together: the app sends Apple's signed purchase records to apple-sync, which
 -- checks them and files each purchase against the signed-in account here. An account has
