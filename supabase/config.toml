@@ -1,0 +1,4 @@
+# Function settings for deployment. Stripe cannot send a Supabase login, so its webhook is
+# checked by Stripe's signature instead; the other functions need a signed-in account.
+[functions.stripe-webhook]
+verify_jwt = false

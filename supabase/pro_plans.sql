@@ -1,0 +1,84 @@
+-- Subtotal Pro paid on the website (Stripe), shared with the apps.
+--
+-- NOT APPLIED YET. Nothing here runs until the owner says so. It is safe to run
+-- more than once. To undo it, see the bottom of this file.
+--
+-- How it fits together: an account has Pro while it can read a row for itself in
+-- pro_grants. The apps and the website already ask exactly that question, so none
+-- of them need to change. Stripe's webhook (supabase/functions/stripe-webhook)
+-- adds the row when a plan starts, moves its end date on at each renewal, and
+-- removes it when the plan ends. Hand-made grants (the owner's) have no end date.
+
+-- 1. A grant can now say where it came from and when it ends.
+alter table public.pro_grants add column if not exists source text not null default 'manual'
+  check (source in ('manual', 'stripe', 'apple'));
+alter table public.pro_grants add column if not exists plan text;
+alter table public.pro_grants add column if not exists expires_at timestamptz;
+
+-- An ended grant is invisible to its account, so Pro stops by itself even if the
+-- webhook that should have removed the row never arrived.
+drop policy if exists "read own grant" on public.pro_grants;
+create policy "read own grant" on public.pro_grants
+  for select to authenticated
+  using (user_id = (select auth.uid()) and (expires_at is null or expires_at > now()));
+
+-- 2. Which Stripe customer belongs to which account. Server only: no policy is
+-- created, so the website and apps can neither read nor change it.
+create table if not exists public.stripe_customers (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  customer_id text not null unique,
+  subscription_id text,
+  status text,
+  had_trial boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.stripe_customers enable row level security;
+revoke all on public.stripe_customers from anon, authenticated;
+
+-- 3. Webhook events already handled, so a repeated delivery is ignored. Server only.
+create table if not exists public.stripe_events (
+  id text primary key,
+  type text not null,
+  received_at timestamptz not null default now()
+);
+alter table public.stripe_events enable row level security;
+revoke all on public.stripe_events from anon, authenticated;
+
+-- 4. The free limit, enforced by the database as well as by the screens: an
+-- account without Pro cannot add a sixth subscription. Anything it already has
+-- stays; only adding is refused. The number matches FREE_LIMIT in index.html and
+-- FreePlan.subscriptionLimit in the apps.
+create or replace function public.enforce_free_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select count(*) from public.subscriptions s where s.user_id = new.user_id) >= 5
+     and not exists (
+       select 1 from public.pro_grants g
+       where g.user_id = new.user_id and (g.expires_at is null or g.expires_at > now())
+     )
+  then
+    raise exception 'The free plan tracks 5 subscriptions' using errcode = 'P0001', hint = 'free_limit';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.enforce_free_limit() from public, anon, authenticated;
+
+drop trigger if exists subscriptions_free_limit on public.subscriptions;
+create trigger subscriptions_free_limit
+  before insert on public.subscriptions
+  for each row execute function public.enforce_free_limit();
+
+-- To undo all of the above:
+--   drop trigger if exists subscriptions_free_limit on public.subscriptions;
+--   drop function if exists public.enforce_free_limit();
+--   drop table if exists public.stripe_events;
+--   drop table if exists public.stripe_customers;
+--   drop policy if exists "read own grant" on public.pro_grants;
+--   create policy "read own grant" on public.pro_grants for select to authenticated
+--     using (user_id = (select auth.uid()));
+--   alter table public.pro_grants drop column if exists expires_at, drop column if exists plan, drop column if exists source;

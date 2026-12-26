@@ -408,6 +408,24 @@ body.pushed{overflow:hidden}
 .mail:active{transform:scale(.9)}
 .cpNav{display:flex;align-items:center;justify-content:space-between}
 #acDel{margin-top:12px}
+/* Subtotal Pro: the plan picker, and the note shown once the free plan is full */
+.proLead{font-size:15px;line-height:1.5;color:var(--sub);margin:0 4px 20px}
+.feat{display:flex;gap:14px;align-items:flex-start;padding:14px 20px}
+.feat+.feat{border-top:1px solid var(--sep)}
+.feat svg{width:18px;height:18px;flex:none;margin-top:3px}
+.feat b{display:block;font-weight:500}
+.feat span{font-size:13px;line-height:1.45;color:var(--sub)}
+.plan{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 18px;margin-bottom:10px;font-size:16px;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .2s}
+.plan[aria-checked=true]{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.plan .pt{flex:1;min-width:0}
+.plan .pt b{display:block;font-weight:600}
+.plan .pt span{font-size:13px;color:var(--sub)}
+.plan .pp{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.plan .pp span{display:block;font-size:12px;font-weight:500;color:var(--sub)}
+.plan .tag{display:inline-block;font-style:normal;font-size:11px;font-weight:600;background:var(--acc);color:var(--on);border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:1px}
+#proGo{margin-top:6px}
+.limit{display:block;width:100%;border:0;background:none;text-align:left;font-size:13px;line-height:1.45;color:var(--sub);padding:14px 4px;min-height:44px}
+.limit b{color:var(--ink);font-weight:600}
 .acNote{font-size:13px;line-height:1.45;color:var(--sub);text-align:center;margin:14px 8px 0}.acNote a{color:inherit;text-underline-offset:2px}
 /* signed in: the logo opens the FAQ page (about, questions, contact) */
 .ttl{display:flex;align-items:center;gap:12px}
@@ -552,6 +570,7 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
     </div>
     <div class="thead" id="thead" aria-hidden="true"><span></span><span>Name</span><span>Billing</span><span>Next payment</span><span class="r" id="thP">Price</span><span class="r" id="thY">Per year</span><span></span></div>
     <div class="card" id="list"></div>
+    <button type="button" class="limit" id="limit" hidden>The free plan tracks 5 subscriptions. <b>Get Subtotal Pro</b> to add more.</button>
    </div>
    <aside class="card cats" aria-label="Spending by category">
     <div class="cats-h"><h2>By category</h2><div class="seg seg2" id="catPer" role="group" aria-label="Period"><button data-p="mo">Monthly</button><button data-p="yr">Yearly</button></div></div>
@@ -609,6 +628,7 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
       <div class="fld"><label for="acCur">Home currency</label><select id="acCur"></select></div>
       <div class="fld"><label for="view">Amounts</label><select id="view"><option value="both">As billed</option><option value="month">Monthly</option><option value="year">Yearly</option></select></div>
     </div>
+    <button type="button" class="plain" id="acPro">Get Subtotal Pro</button>
     <a class="plain" id="acStats" href="stats.html" hidden>Stats</a>
     <button type="button" class="plain" id="acReset">Change password</button>
     <button type="button" class="plain" id="acOut">Log out</button>
@@ -616,6 +636,27 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
     <button type="button" class="del" id="acDel">Delete my account</button>
     <p class="acNote">Deleting your account erases it and every subscription for good. <a href="privacy.html">Privacy</a> · <a href="faq.html">FAQ</a></p>
   </form>
+</div>
+
+<!-- Subtotal Pro sheet -->
+<div class="scrim" id="proScrim">
+  <div class="sheet" id="proSheet" role="dialog" aria-modal="true" aria-labelledby="proT">
+    <div class="grab"></div>
+    <div class="nav"><button type="button" class="l" id="proClose">Close</button><h3 id="proT">Subtotal Pro</h3><span></span></div>
+    <p class="proLead" id="proLead"></p>
+    <div class="grp card">
+      <div class="feat"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><div><b>Unlimited subscriptions</b><span>Track every one, not only five</span></div></div>
+      <div class="feat"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><div><b>One plan everywhere</b><span>Pro follows your account on every device you log in on</span></div></div>
+      <div class="feat"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><div><b>Widgets, custom reminders and export</b><span id="proApps"></span></div></div>
+    </div>
+    <div id="proBuy">
+      <div class="grp" id="proPlans" role="radiogroup" aria-label="Plan"></div>
+      <button type="button" class="btn" id="proGo"></button>
+      <p class="acNote" id="proTerms"></p>
+    </div>
+    <button type="button" class="plain" id="proManage" hidden>Manage or cancel plan</button>
+    <p class="err" id="proErr" role="alert" style="text-align:center;margin-top:14px"></p>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tAct"></button></div>
@@ -772,12 +813,52 @@ const api={
  async wipe(){if(local){ls.set(lItemsKey(),[]);return}const {error}=await sb.from('subscriptions').delete().eq('user_id',user.id);if(error)throw error},
  async saveProfile(p){if(local){const all=lUsers();if(all[user.email]){all[user.email]={...all[user.email],name:p.name,currency:p.currency};ls.set(LU,all)}return}const {error}=await sb.from('profiles').update({name:p.name,currency:p.currency}).eq('id',user.id);if(error)throw error}};
 
+/* ---------- Subtotal Pro ----------
+   Free accounts track up to FREE_LIMIT subscriptions; anyone already over it keeps them all and
+   just cannot add another (the apps do the same). Pro is a row this account can read in
+   pro_grants: the payment server adds it when a plan starts and it stops counting when the plan
+   ends. Prices here are shown only; the amount charged is set on the payment server. */
+const FREE_LIMIT=5,APPS_OUT=false; // APPS_OUT: set true once the iPhone, iPad and Mac apps are released
+const PLANS=[{id:'yearly',title:'Yearly',price:19.99,months:12,trial:'1 month',every:'a year'},
+ {id:'quarterly',title:'3 months',price:8.99,months:3,trial:'1 week',every:'every 3 months'},
+ {id:'monthly',title:'Monthly',price:3.99,months:1,trial:'1 week',every:'a month'}];
+let pro=false,proSource='',plan='yearly';
+const canAdd=()=>pro||items.length<FREE_LIMIT;
+const gbp=n=>fmt(n,'GBP');
+async function loadPro(){
+ if(local){pro=!!ls.get('subs.local.pro',false);proSource='';return}
+ try{const {data,error}=await sb.from('pro_grants').select('*').limit(1);pro=!error&&!!data?.length;proSource=pro?data[0].source||'':''}catch(e){pro=false;proSource=''}}
+function paintPro(){$('acPro').textContent=pro?'Subtotal Pro: Active':'Get Subtotal Pro';$('limit').hidden=canAdd()}
+function syncPro(){const p=PLANS.find(x=>x.id===plan);
+ for(const b of $('proPlans').children)b.setAttribute('aria-checked',b.dataset.p===plan);
+ $('proGo').disabled=false;$('proGo').textContent='Try free for '+p.trial;
+ $('proTerms').textContent='Free for '+p.trial+', then '+gbp(p.price)+' '+p.every+'. Cancel any time.'}
+function openPro(why){const mo=PLANS.find(x=>x.id==='monthly').price;
+ $('proLead').textContent=pro?'You have Subtotal Pro on this account. Thank you.':why==='limit'?'You’ve reached the free plan’s '+FREE_LIMIT+' subscriptions. Pro removes the limit.':'Free tracks up to '+FREE_LIMIT+' subscriptions. Pro removes the limit.';
+ $('proApps').textContent=APPS_OUT?'Included in the Subtotal apps for iPhone, iPad and Mac':'Included in the iPhone, iPad and Mac apps, which are coming soon';
+ $('proPlans').innerHTML=PLANS.map(p=>`<button type="button" class="plan" role="radio" data-p="${p.id}"><span class="pt"><b>${p.title}${p.id==='yearly'?'<i class="tag">Best value</i>':''}</b><span>${p.months>1?gbp(p.price/p.months)+' a month · Save '+Math.round((1-p.price/(mo*p.months))*100)+'%':'Billed every month'}</span></span><span class="pp">${gbp(p.price)}<span>${p.trial} free</span></span></button>`).join('');
+ $('proBuy').hidden=pro;$('proManage').hidden=!(pro&&proSource==='stripe');$('proErr').textContent='';
+ syncPro();$('proSheet').scrollTop=0;$('proScrim').classList.add('on')}
+// The payment pages are Stripe's. A server function makes the link for the signed-in account.
+async function proLink(fn,btn,label,body){$('proErr').textContent='';
+ if(local||!sb){$('proErr').textContent='Payments aren’t switched on yet.';return}
+ const was=btn.textContent;busy(btn,true,label);
+ try{const {data,error}=await sb.functions.invoke(fn,{body});if(error||!/^https:\/\//.test(data?.url||''))throw error||new Error('no link');location.href=data.url}
+ catch(e){$('proErr').textContent='Couldn’t open the payment page. Try again.';busy(btn,false,was)}}
+// Back from the payment page: the plan can take a few seconds to reach this account.
+async function proReturn(){const q=new URLSearchParams(location.search).get('pro');if(!q)return;
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ if(q!=='done')return;
+ for(let i=0;i<12&&!pro;i++){await new Promise(r=>setTimeout(r,2000));await loadPro()}
+ paintPro();toast(pro?'Welcome to Subtotal Pro':'Your plan is being set up. Refresh in a minute.')}
+
 async function enter(){
  setStatus('Loading');showApp();
- try{await api.load();setStatus(user.email||'Signed in','var(--ok)');if(!local)sb.rpc('mark_seen').then(()=>{},()=>{})}
+ pro=false;proSource='';
+ try{await api.load();await loadPro();setStatus(user.email||'Signed in','var(--ok)');if(!local)sb.rpc('mark_seen').then(()=>{},()=>{})}
  catch(e){setStatus('Couldn’t load. Check your connection.','var(--red)')}
  paintMe();
- render()}
+ render();proReturn()}
 const OWNER='joshuadsouza069@gmail.com';
 function paintMe(){$('acStats').hidden=!(user&&!local&&String(user.email||'').toLowerCase()===OWNER);const i=((profile.name||user?.email||'?').trim().charAt(0)||'?').toUpperCase();$('meBtn').textContent=i;$('acctI').textContent=i;
  $('acctName').textContent=profile.name||'Account';$('acctEmail').textContent=user?.email||''}
@@ -896,6 +977,7 @@ function render(){
  $('thead').style.visibility=list.length?'':'hidden';
  for(const b of $('sort').children)b.setAttribute('aria-pressed',b.dataset.s===sort);
  setSeg($('sort'),['price','name','next'].indexOf(sort));
+ paintPro();
 }
 
 /* ---------- subscription sheet ---------- */
@@ -956,6 +1038,7 @@ $('fPaid').onclick=()=>{const a=parseD($('fDue').value);if(!edit||!a||missed(a)|
  const pd=sheetDay(a);$('fDue').value=iso(nextDue(a,f.cycle,pd,fN()));paidNext={was:edit,pd};$('sheet').requestSubmit()};
 let paidNext=null;
 $('sheet').onsubmit=e=>{e.preventDefault();if($('save').disabled)return;
+ if(!edit&&!canAdd()){close('scrim');openPro('limit');return}
  const due=parseD($('fDue').value)?$('fDue').value:'',pn=paidNext;paidNext=null;
  const payDay=!due||f.cycle==='week'?null:pn?pn.pd:sheetDay(parseD(due));
  const item={id:edit?.id||'tmp'+Date.now().toString(36),name:$('fName').value.trim().slice(0,40),price:Math.round(parseFloat($('fPrice').value.replace(',','.'))*100)/100,
@@ -995,7 +1078,8 @@ $('acDel').onclick=async()=>{const b=$('acDel');
  delArmed=0;busy(b,true,'Deleting…');
  try{
   if(local){const all=lUsers();delete all[user.email];ls.set(LU,all);try{localStorage.removeItem(lItemsKey())}catch(e){}lSession.clear()}
-  else{const {error}=await sb.rpc('delete_my_account');if(error)throw error;try{await sb.auth.signOut({scope:'local'})}catch(x){}}
+  else{if(proSource==='stripe'){const {error:stop}=await sb.functions.invoke('stripe-cancel',{body:{}});if(stop)throw stop} // end a paid plan first, so it never outlives the account
+   const {error}=await sb.rpc('delete_my_account');if(error)throw error;try{await sb.auth.signOut({scope:'local'})}catch(x){}}
   close('acScrim');catFilter='';closeCats(true);user=null;items=[];profile={name:'',currency:'GBP'};shownMo=0;go('vSignup');toast('Your account has been deleted')}
  catch(x){toast('Couldn’t delete your account. Try again.')}
  finally{busy(b,false,'Delete my account')}};
@@ -1006,9 +1090,15 @@ $('acWipe').onclick=async()=>{
  try{await api.wipe();toast('All subscriptions deleted')}catch(x){items=before;render();toast('Couldn’t delete. Try again.')}};
 
 /* ---------- shared controls ---------- */
-for(const id of ['scrim','acScrim'])$(id).onclick=e=>{if(e.target===$(id))close(id)};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['scrim','acScrim'])if($(id).classList.contains('on'))close(id)});
-$('addBtn').onclick=()=>openSheet(null);
+for(const id of ['scrim','acScrim','proScrim'])$(id).onclick=e=>{if(e.target===$(id))close(id)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['scrim','acScrim','proScrim'])if($(id).classList.contains('on'))close(id)});
+$('addBtn').onclick=()=>canAdd()?openSheet(null):openPro('limit');
+$('limit').onclick=()=>openPro('limit');
+$('acPro').onclick=()=>{close('acScrim');setTimeout(()=>openPro(),reduce?0:180)};
+$('proClose').onclick=()=>close('proScrim');
+$('proPlans').onclick=e=>{const b=e.target.closest('.plan');if(b){plan=b.dataset.p;syncPro()}};
+$('proGo').onclick=()=>proLink('stripe-checkout',$('proGo'),'Opening the payment page…',{plan});
+$('proManage').onclick=()=>proLink('stripe-portal',$('proManage'),'Opening…',{});
 function paidToast(now,was){toast(now.name+' paid · next on '+shortD(parseD(now.due)),'Undo',()=>upsert(was))}
 async function markPaid(id){const s=items.find(x=>x.id===id),d=s&&nextPay(s);if(!d||missed(d))return;
  const pd=s.cycle==='week'?null:effDay(s.payDay,d),now={...s,due:iso(nextDue(d,s.cycle,pd,cnt(s))),payDay:pd};await upsert(now);if(items.some(x=>x.id===id&&x.due===now.due))paidToast(now,s)}
@@ -1044,7 +1134,7 @@ setDevice();for(const m of [mqDesk,mqTab,mqTouch])m.addEventListener?.('change',
 document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()!=='n'||e.metaKey||e.ctrlKey||e.altKey||$('app').hidden)return;
  if(/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||'')||$('scrim').classList.contains('on')||$('acScrim').classList.contains('on'))return;
- e.preventDefault();openSheet(null)});
+ e.preventDefault();canAdd()?openSheet(null):openPro('limit')});
 
 /* ---------- start ---------- */
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
