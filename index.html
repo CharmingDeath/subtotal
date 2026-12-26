@@ -842,7 +842,7 @@ function openPro(why){const mo=PLANS.find(x=>x.id==='monthly').price;
  syncPro();$('proSheet').scrollTop=0;$('proScrim').classList.add('on')}
 // The payment pages are Stripe's. A server function makes the link for the signed-in account.
 async function proLink(fn,btn,label,body){$('proErr').textContent='';
- if(!PAY_ON||local||!sb){$('proErr').textContent='Payments aren’t switched on yet.';return}
+ if((!PAY_ON&&fn==='stripe-checkout')||local||!sb){$('proErr').textContent='Payments aren’t switched on yet.';return} // managing or cancelling a plan always works
  const was=btn.textContent;busy(btn,true,label);
  try{const {data,error}=await sb.functions.invoke(fn,{body});if(error||!/^https:\/\//.test(data?.url||''))throw error||new Error('no link');location.href=data.url}
  catch(e){$('proErr').textContent='Couldn’t open the payment page. Try again.';busy(btn,false,was)}}
