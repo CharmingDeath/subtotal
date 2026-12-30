@@ -1048,10 +1048,14 @@ $('sheet').onsubmit=e=>{e.preventDefault();if($('save').disabled)return;
 $('cancel').onclick=()=>close('scrim');
 $('del').onclick=()=>{const id=edit.id;close('scrim');setTimeout(()=>remove(id),reduce?0:180)};
 
+// A new subscription is drawn with a temporary id, then the server gives it its real one.
+// Put the real id on the row already on screen, so it opens and its Paid button works straight away.
+function reId(was,now){if(was===now)return;if(newId===was)newId=now;
+ document.querySelectorAll('[data-id],[data-paid]').forEach(el=>{if(el.dataset.id===was)el.dataset.id=now;if(el.dataset.paid===was)el.dataset.paid=now})}
 async function upsert(item){
  const before=items.slice(),i=items.findIndex(x=>x.id===item.id);
  if(i<0){items.push(item);newId=item.id}else items[i]=item;render();
- try{const saved=await api.save(item);const j=items.findIndex(x=>x.id===item.id);if(j>=0&&saved)items[j]=saved}
+ try{const saved=await api.save(item);const j=items.findIndex(x=>x.id===item.id);if(j>=0&&saved){items[j]=saved;reId(item.id,saved.id)}}
  catch(e){items=before;render();toast('Couldn’t save. Try again.')}}
 async function remove(id){
  const s=items.find(x=>x.id===id);if(!s)return;const before=items.slice();
