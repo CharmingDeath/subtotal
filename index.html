@@ -454,7 +454,7 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
 @media(max-width:1023px){.auth{padding-bottom:72px}}
 @media(max-width:599px){.top{gap:10px}.hbtns{gap:8px}.hbtns .mail{width:30px;margin-right:-2px}.hbtns .mail svg{width:19px;height:19px}}
 /* feature tour: a phone that loops through what Subtotal does; a tapped box holds and replays until tapped again */
-.tour{--ph:clamp(340px,calc(100dvh - 330px),588px);display:grid;justify-items:center;gap:14px;width:100%;max-width:340px}
+.tour{--ph:clamp(340px,calc(100dvh - 330px),680px);display:grid;justify-items:center;gap:14px;width:100%;max-width:400px}
 .tPhone{height:var(--ph);aspect-ratio:272/588;border-radius:calc(var(--ph)*.078);background:light-dark(#111,#2a2a2a);padding:calc(var(--ph)*.017);box-shadow:0 24px 48px rgba(0,0,0,.14),0 3px 10px rgba(0,0,0,.08)}
 .tScreen{position:relative;width:100%;height:100%;border-radius:calc(var(--ph)*.061);overflow:hidden;background:#f7f7f7}
 .tScreen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .6s ease}
@@ -480,7 +480,16 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
 @keyframes tFill{from{transform:scaleX(0)}}
 @keyframes tFill2{from{transform:scaleX(0)}}
 .tourSheet{max-width:420px}
-.tourSheet .tour{--ph:clamp(300px,calc(92dvh - 300px),560px);margin:0 auto}
+.tourSheet .tour{--ph:clamp(200px,calc(92dvh - 300px),560px);margin:0 auto}
+/* a short, wide screen (a phone on its side, a short laptop window): the phone sits beside the words and the boxes */
+@media(max-height:620px) and (min-width:560px){
+ .tourSheet{max-width:680px}
+ .tourSheet .tour{--ph:clamp(200px,calc(92dvh - 160px),560px);max-width:none;grid-template-columns:auto minmax(0,1fr);justify-items:stretch;column-gap:24px}
+ .tourSheet .tPhone{grid-row:1/span 2}
+ .tourSheet .tText{align-self:end;min-height:0;text-align:left}
+ .tourSheet .tText p{margin-left:0}
+ .tourSheet .tPills{align-self:start;min-width:0}
+}
 .tourL{margin:0}.tourL+.faqL{margin-top:0}
 @media(min-width:1024px){
  .hero{align-items:center;gap:clamp(18px,3vh,32px);padding:clamp(24px,4vh,56px) clamp(32px,4vw,72px)}
