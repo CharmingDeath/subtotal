@@ -1186,6 +1186,7 @@ function tourShow(){
  $('tTitle').textContent=s.t;$('tSub').textContent=s.s;tAgain($('tText'));tAgain(spot);
  [...row.children].forEach((b,n)=>{b.classList.toggle('on',n===tourI);b.classList.remove('go');b.setAttribute('aria-pressed',n===tourI&&tourHeld?'true':'false')});
  const b=row.children[tourI];row.scrollTo({left:Math.max(0,b.offsetLeft-(row.clientWidth-b.offsetWidth)/2),behavior:reduce?'auto':'smooth'})}
+function tourShowQuiet(){[...$('tPills').children].forEach((b,n)=>{b.classList.toggle('on',n===tourI);b.classList.remove('go');b.setAttribute('aria-pressed','false')})}
 function tourTick(){
  if(!$('tour').offsetParent)return;
  if(!tourHeld){tourI=(tourI+1)%TOUR.length;tourShow();return}
@@ -1198,7 +1199,8 @@ $('tPills').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=
 // On a wide screen the tour sits on the welcome page and starts when it first comes into view.
 new IntersectionObserver(es=>{if(!tourSeen&&es.some(e=>e.isIntersecting))tourStart()}).observe($('tour'));
 function openTour(){$('tourSlot').appendChild($('tour'));$('tourSheet').scrollTop=0;$('tourScrim').classList.add('on');tourStart()}
-function closeTour(){close('tourScrim');setTimeout(()=>{if(!$('tourScrim').classList.contains('on'))$('tourHome').appendChild($('tour'))},reduce?0:450)}
+// Closing puts the tour back on the welcome page. There it starts again from the first feature if it can be seen; otherwise its clock stops.
+function closeTour(){close('tourScrim');setTimeout(()=>{if($('tourScrim').classList.contains('on'))return;$('tourHome').appendChild($('tour'));tourHeld=false;if($('tour').offsetParent)tourStart();else{clearInterval(tourTimer);tourI=0;tourShowQuiet()}},reduce?0:450)}
 $('tourClose').onclick=closeTour;
 $('tourScrim').onclick=e=>{if(e.target===$('tourScrim'))closeTour()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('tourScrim').classList.contains('on'))closeTour()});
