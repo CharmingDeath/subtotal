@@ -961,7 +961,7 @@ $('vSignup').onsubmit=async e=>{e.preventDefault();const err=$('suErr');err.text
  try{const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name,currency:cur},emailRedirectTo:location.origin+location.pathname}});
   if(error)throw error;
   $('suPass').value='';
-  if(data.session){user=data.user;enter()}else{$('ckText').textContent='Confirm your email to finish. The link was sent to '+email+'.';go('vCheck')}}
+  if(data.session){user=data.user;enter()}else{$('ckText').textContent='Confirm your email to finish. The link was sent to '+email+'. If this email already has an account, the link won’t work: log in instead.';go('vCheck')}}
  catch(x){err.textContent=friendly(x)||'Couldn’t create the account. Try again.'}
  finally{busy($('suBtn'),false,'Create account')}};
 $('vLogin').onsubmit=async e=>{e.preventDefault();const err=$('liErr');err.textContent='';
@@ -1307,8 +1307,10 @@ const firstPane=()=>wantsLogin?'vLogin':'vSignup';
    recovering=true;data={session:r.error?null:r.data.session}}
   history.replaceState(null,'',location.pathname);
   if(recovering&&data.session){user=data.session.user;go('vReset')}
-  else if(recovering||linkErr){recovering=false;go(linkType==='recovery'||!linkType?'vForgot':'vLogin');
-   const msg='That link has expired or was already used. '+(linkType==='recovery'||!linkType?'Enter your email for a new one.':'Log in or ask for a new one.');
+  // A dead link does not say what it was for. Most are a confirmation link for an email that
+  // already has an account, so the log in screen is shown, with the way to a new link named.
+  else if(recovering||linkErr){const wasReset=recovering||linkType==='recovery';recovering=false;go(wasReset?'vForgot':'vLogin');
+   const msg='That link has expired or was already used. '+(wasReset?'Enter your email for a new one.':'If you already have an account, log in here. For a new link, choose “Forgot password?”.');
    ($('vForgot').hidden?$('liErr'):$('fpErr')).textContent=msg}
   else if(data.session){user=data.session.user;enter()}
  }catch(e){$('setupNote').hidden=false;$('setupNote').textContent='Couldn’t reach the account service. Check your connection and reload.'}
