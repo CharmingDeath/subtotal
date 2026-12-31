@@ -459,7 +459,7 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
 .tScreen{position:relative;width:100%;height:100%;border-radius:calc(var(--ph)*.061);overflow:hidden;background:#f7f7f7}
 .tScreen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .6s ease}
 .tScreen img.on{opacity:1}
-.tSpot{position:absolute;left:3%;right:3%;top:var(--t,0%);height:var(--h,100%);border-radius:calc(var(--ph)*.03);box-shadow:0 0 0 900px var(--dim,transparent);transition:top .9s var(--ios),height .9s var(--ios),box-shadow .6s ease;pointer-events:none}
+.tSpot{position:absolute;left:var(--l,3%);width:var(--w,94%);top:var(--t,0%);height:var(--h,100%);border-radius:calc(var(--ph)*.03);box-shadow:0 0 0 900px var(--dim,transparent);transition:left .9s var(--ios),width .9s var(--ios),top .9s var(--ios),height .9s var(--ios),box-shadow .6s ease;pointer-events:none}
 .tSpot i{position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 2.5px var(--ring,transparent)}
 .tSpot.go i{animation:tRing .6s ease both}
 @keyframes tRing{from{opacity:0;transform:scale(1.05)}}
@@ -481,14 +481,24 @@ a.brand{color:inherit;text-decoration:none;align-self:flex-start;border-radius:1
 @keyframes tFill2{from{transform:scaleX(0)}}
 .tourSheet{max-width:420px}
 .tourSheet .tour{--ph:clamp(200px,calc(92dvh - 300px),560px);margin:0 auto}
+/* on a Mac the tour shows the Mac app's own window, on a display with a stand */
+.tour.mac{max-width:640px}
+.tour.mac .tPhone{position:relative;height:auto;width:min(100%,calc(var(--ph)*1.36));aspect-ratio:610/388;border-radius:16px;padding:8px;margin-bottom:min(10%,calc(var(--ph)*.136))}
+.tour.mac .tPhone::before,.tour.mac .tPhone::after{content:"";position:absolute;left:50%;transform:translateX(-50%)}
+.tour.mac .tPhone::before{top:100%;width:15.7%;height:12.9%;background:light-dark(#d6d6d6,#3a3a3a)}
+.tour.mac .tPhone::after{top:112.9%;width:34.4%;height:2.6%;border-radius:5px 5px 2px 2px;background:light-dark(#cbcbcb,#444)}
+.tour.mac .tScreen{border-radius:9px}
+.tour.mac .tSpot{border-radius:8px;box-shadow:0 0 0 1400px var(--dim,transparent)}
+.tourSheet.mac{max-width:720px}
+.tourSheet .tour.mac{--ph:clamp(200px,calc(92dvh - 316px),560px)}
 /* a short, wide screen (a phone on its side, a short laptop window): the phone sits beside the words and the boxes */
 @media(max-height:620px) and (min-width:560px){
- .tourSheet{max-width:680px}
- .tourSheet .tour{--ph:clamp(200px,calc(92dvh - 160px),560px);max-width:none;grid-template-columns:auto minmax(0,1fr);justify-items:stretch;column-gap:24px}
- .tourSheet .tPhone{grid-row:1/span 2}
- .tourSheet .tText{align-self:end;min-height:0;text-align:left}
- .tourSheet .tText p{margin-left:0}
- .tourSheet .tPills{align-self:start;min-width:0}
+ .tourSheet:not(.mac){max-width:680px}
+ .tourSheet .tour:not(.mac){--ph:clamp(200px,calc(92dvh - 160px),560px);max-width:none;grid-template-columns:auto minmax(0,1fr);justify-items:stretch;column-gap:24px}
+ .tourSheet .tour:not(.mac) .tPhone{grid-row:1/span 2}
+ .tourSheet .tour:not(.mac) .tText{align-self:end;min-height:0;text-align:left}
+ .tourSheet .tour:not(.mac) .tText p{margin-left:0}
+ .tourSheet .tour:not(.mac) .tPills{align-self:start;min-width:0}
 }
 .tourL{margin:0}.tourL+.faqL{margin-top:0}
 @media(min-width:1024px){
@@ -1172,27 +1182,32 @@ $('acPro').onclick=()=>{close('acScrim');setTimeout(()=>openPro(),reduce?0:180)}
 $('proClose').onclick=()=>close('proScrim');
 /* ---------- feature tour ---------- */
 // Loops through what Subtotal does. A tapped box holds: it replays until it is tapped again.
+// On a Mac the tour shows the Mac app's window; everywhere else, the phone. (An iPad that calls itself a Mac has a touch screen.)
+const TOUR_MAC=/Macintosh/.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1);
+// m is where the picked-out part sits in the Mac picture: left, top, width, height, in percent.
 const TOUR_MS=4000,TOUR=[
- {k:'Total',t:'One clear total',s:'Every subscription added up, per month and per year.',img:'list',top:19.5,h:18.5},
- {k:'Due next',t:'See what’s due next',s:'Tap Paid and the next date is set for you.',img:'list',top:38.2,h:11.6},
- {k:'By category',t:'Know where it goes',s:'Your spending by category, monthly or yearly.',img:'list',top:50.2,h:49.8},
- {k:'Add',t:'Add one in seconds',s:'Name, price, currency and category. That’s it.',img:'editor',top:16,h:34.5},
- {k:'Billing period',t:'Any billing period',s:'Weekly, monthly, yearly, or your own.',img:'editor',top:50.6,h:23.6},
- {k:'Reminders',t:'A reminder before you pay',s:'The day before is free. Pro picks the day and time.',img:'reminders',top:23.6,h:43.6},
- {k:'Widgets',t:'Glance from your Home Screen',s:'Next payment and monthly total as widgets, in the app. Pro.',img:'widgets',top:23.4,h:45.6},
- {k:'Export',t:'Take your list with you',s:'Export it as a spreadsheet or a PDF, in the app. Pro.',img:'account',top:65.5,h:13.2},
- {k:'Light and dark',t:'Light and dark',s:'Follows your device, on iPhone, iPad, Mac and the web.',img:'dark',top:0,h:100,plain:1}];
+ {k:'Total',t:'One clear total',s:'Every subscription added up, per month and per year.',img:'list',top:19.5,h:18.5,m:[1.4,11.1,16.7,14.8]},
+ {k:'Due next',t:'See what’s due next',s:'Tap Paid and the next date is set for you.',img:'list',top:38.2,h:11.6,m:[21.1,11.5,53.6,6.7]},
+ {k:'By category',t:'Know where it goes',s:'Your spending by category, monthly or yearly.',img:'list',top:50.2,h:49.8,m:[76.4,5.8,21.9,50.7]},
+ {k:'Add',t:'Add one in seconds',s:'Name, price, currency and category. That’s it.',img:'editor',top:16,h:34.5,m:[34.8,31.1,30.4,24.2]},
+ {k:'Billing period',t:'Any billing period',s:'Weekly, monthly, yearly, or your own.',img:'editor',top:50.6,h:23.6,m:[34.8,56.4,30.4,17.1]},
+ {k:'Reminders',t:'A reminder before you pay',s:'The day before is free. Pro picks the day and time.',img:'reminders',top:23.6,h:43.6,m:[34.7,23.9,30.6,40]},
+ {k:'Widgets',t:'Glance from your Home Screen',s:'Next payment and monthly total as widgets, in the app. Pro.',img:'widgets',top:23.4,h:45.6,m:[34.7,17.8,30.6,43.3],mt:'Glance from your desktop'},
+ {k:'Export',t:'Take your list with you',s:'Export it as a spreadsheet or a PDF, in the app. Pro.',img:'account',top:65.5,h:13.2,m:[34.7,50.2,30.6,12]},
+ {k:'Light and dark',t:'Light and dark',s:'Follows your device, on iPhone, iPad, Mac and the web.',img:'dark',top:0,h:100,plain:1,m:[0,0,100,100]}];
 let tourI=0,tourHeld=false,tourTimer=0,tourSeen=false;
 // A picture is fetched only once the tour is about to show it.
-const tImg=k=>{const m=$('tour').querySelector('img[data-k="'+k+'"]');if(m&&!m.getAttribute('src'))m.src='assets/tour/'+k+'.jpg'};
+const tImg=k=>{const m=$('tour').querySelector('img[data-k="'+k+'"]');if(m&&!m.getAttribute('src'))m.src='assets/tour/'+(TOUR_MAC?'mac-':'')+k+'.jpg'};
+if(TOUR_MAC){$('tour').classList.add('mac');$('tourSheet').classList.add('mac')}
 const tAgain=el=>{el.classList.remove('go');void el.offsetWidth;el.classList.add('go')};
 function tourShow(){
  const s=TOUR[tourI],spot=$('tSpot'),row=$('tPills');
  for(const m of $('tour').querySelectorAll('img'))m.classList.toggle('on',m.dataset.k===s.img);
  tImg(s.img);tImg(TOUR[(tourI+1)%TOUR.length].img);
- spot.style.setProperty('--t',s.top+'%');spot.style.setProperty('--h',s.h+'%');
+ const at=TOUR_MAC?s.m:[s.plain?0:3,s.top,s.plain?100:94,s.h];
+ spot.style.setProperty('--l',at[0]+'%');spot.style.setProperty('--t',at[1]+'%');spot.style.setProperty('--w',at[2]+'%');spot.style.setProperty('--h',at[3]+'%');
  spot.style.setProperty('--dim',s.plain?'transparent':'rgba(247,247,247,.5)');spot.style.setProperty('--ring',s.plain?'transparent':'rgba(17,17,17,.92)');
- $('tTitle').textContent=s.t;$('tSub').textContent=s.s;tAgain($('tText'));tAgain(spot);
+ $('tTitle').textContent=TOUR_MAC&&s.mt||s.t;$('tSub').textContent=s.s;tAgain($('tText'));tAgain(spot);
  [...row.children].forEach((b,n)=>{b.classList.toggle('on',n===tourI);b.classList.remove('go');b.setAttribute('aria-pressed',n===tourI&&tourHeld?'true':'false')});
  const b=row.children[tourI];row.scrollTo({left:Math.max(0,b.offsetLeft-(row.clientWidth-b.offsetWidth)/2),behavior:reduce?'auto':'smooth'})}
 function tourShowQuiet(){[...$('tPills').children].forEach((b,n)=>{b.classList.toggle('on',n===tourI);b.classList.remove('go');b.setAttribute('aria-pressed','false')})}
